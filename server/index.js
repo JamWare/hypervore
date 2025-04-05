@@ -5,6 +5,7 @@ import cors from 'cors';
 import { connectDB } from './db/connection.js';
 import routes from './routes/index.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
+import { initializeCronJobs } from './cron/index.js';
 
 // Initialize environment
 dotenv.config();
@@ -32,6 +33,9 @@ app.get('/', (req, res) => {
 // Apply error handling middleware
 app.use(notFound);
 app.use(errorHandler);
+
+// Initialize cron jobs
+initializeCronJobs();
 
 // Start server
 app.listen(PORT, () => {

@@ -1,0 +1,83 @@
+import cron from 'node-cron';
+import youtubeFetcher from './youtube-fetcher.js';
+
+// Initialize an object to store our cron jobs
+const cronJobs = {};
+
+/**
+ * Schedule a job to fetch trending videos daily at 9 AM
+ */
+export const scheduleDailyVideoFetch = () => {
+  // '0 9 * * *' = Run at 9 AM every day
+  cronJobs.dailyFetch = cron.schedule('0 9 * * *', async () => {
+    console.log('[Cron] Starting daily video fetch at', new Date().toISOString());
+    
+    try {
+      // Fetch videos from all categories
+      const videos = await youtubeFetcher.fetchVideosByCategories();
+      console.log(`[Cron] Successfully fetched ${videos.length} videos from all categories`);
+      
+      // TODO: Store videos in database (will be implemented in step #6)
+      
+    } catch (error) {
+      console.error('[Cron] Error in daily video fetch:', error.message);
+    }
+  }, {
+    scheduled: true,
+    timezone: "UTC" // Adjust based on your needs
+  });
+  
+  console.log('[Cron] Daily video fetch scheduled for 9 AM UTC');
+};
+
+/**
+ * Schedule a job to fetch trending videos every hour
+ */
+export const scheduleHourlyTrendingFetch = () => {
+  // '0 * * * *' = Run at the start of every hour
+  cronJobs.hourlyTrending = cron.schedule('0 * * * *', async () => {
+    console.log('[Cron] Starting hourly trending fetch at', new Date().toISOString());
+    
+    try {
+      // Fetch only general trending videos
+      const videos = await youtubeFetcher.fetchTrendingVideosForStorage({
+        maxResults: 50
+      });
+      console.log(`[Cron] Successfully fetched ${videos.length} trending videos`);
+      
+      // TODO: Store videos in database (will be implemented in step #6)
+      
+    } catch (error) {
+      console.error('[Cron] Error in hourly trending fetch:', error.message);
+    }
+  }, {
+    scheduled: true,
+    timezone: "UTC" // Adjust based on your needs
+  });
+  
+  console.log('[Cron] Hourly trending fetch scheduled');
+};
+
+/**
+ * Stop all running cron jobs
+ */
+export const stopAllJobs = () => {
+  Object.values(cronJobs).forEach(job => job.stop());
+  console.log('[Cron] All jobs stopped');
+};
+
+/**
+ * Initialize all cron jobs
+ */
+export const initializeCronJobs = () => {
+  scheduleDailyVideoFetch();
+  scheduleHourlyTrendingFetch();
+  console.log('[Cron] All jobs initialized');
+};
+
+export default {
+  initializeCronJobs,
+  stopAllJobs,
+  scheduleDailyVideoFetch,
+  scheduleHourlyTrendingFetch,
+}; 

@@ -1,4 +1,4 @@
-# Social Media Search Engine Project Plan v0.1.2
+# Social Media Search Engine Project Plan v0.1.3
 - verbose mode: off
 - full focus mode: off
 
@@ -36,11 +36,11 @@
   - Create data transformation layer for consistent format
   - [files: server/services/youtube.service.js, server/config/api-keys.js, server/routes/youtube.routes.js]
 
-- [ ] #5 Implement scheduled data fetching [~4h] [P1] (←3,4 →7) #backend #cron
+- [x] #5 Implement scheduled data fetching [~4h] [P1] (←3,4 →7) #backend #cron
   - Set up Node-cron for daily fetching at 9am
   - Implement logic to store only new videos
   - Add manual trigger endpoint for on-demand fetching
-  - [files: server/cron/index.js, server/cron/youtube-fetcher.js]
+  - [files: server/cron/index.js, server/cron/youtube-fetcher.js, server/routes/cron.routes.js]
 
 - [ ] #6 Create database models and repositories [~5h] [P1] (←3 →7,8) #backend #database
   - Define Video schema (id, title, thumbnail, views, likes, source, etc.)
@@ -145,5 +145,5 @@
 - [IP]: None
 - [BL]: None
 - [RV]: None
-- Completed: #3, #4
-- Not started: #1, #2, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16
+- Completed: #3, #4, #5
+- Not started: #1, #2, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16
