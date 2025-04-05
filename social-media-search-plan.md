@@ -1,4 +1,4 @@
-# Social Media Search Engine Project Plan v0.1.1
+# Social Media Search Engine Project Plan v0.1.2
 - verbose mode: off
 - full focus mode: off
 
@@ -30,11 +30,11 @@
   - Create basic API structure
   - [files: server/index.js, server/db/connection.js, server/middleware/]
 
-- [ ] #4 Create YouTube Data API integration [~6h] [P1] (←1 →5,9) #backend #api
+- [x] #4 Create YouTube Data API integration [~6h] [P1] (←1 →5,9) #backend #api
   - Register YouTube Data API credentials
   - Implement service to fetch top videos by view count
   - Create data transformation layer for consistent format
-  - [files: server/services/youtube.service.js, server/config/api-keys.js]
+  - [files: server/services/youtube.service.js, server/config/api-keys.js, server/routes/youtube.routes.js]
 
 - [ ] #5 Implement scheduled data fetching [~4h] [P1] (←3,4 →7) #backend #cron
   - Set up Node-cron for daily fetching at 9am
@@ -145,5 +145,5 @@
 - [IP]: None
 - [BL]: None
 - [RV]: None
-- Completed: #3
-- Not started: #1, #2, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16
+- Completed: #3, #4
+- Not started: #1, #2, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16

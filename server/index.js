@@ -1,19 +1,12 @@
+// Load environment variables first
+import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
-import mongoose from 'mongoose';
-// Database connection
 import { connectDB } from './db/connection.js';
-
-// Import routes
 import routes from './routes/index.js';
-
-// Import error handling middleware
 import { errorHandler, notFound } from './middleware/errorHandler.js';
-// Database connection
-connectDB();
 
-// Load environment variables
+// Initialize environment
 dotenv.config();
 
 // Initialize Express app
@@ -25,6 +18,9 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Database connection
+connectDB();
+
 // Apply routes
 app.use('/api', routes);
 
@@ -32,7 +28,6 @@ app.use('/api', routes);
 app.get('/', (req, res) => {
   res.send('Social Media Search API is running!');
 });
-
 
 // Apply error handling middleware
 app.use(notFound);
