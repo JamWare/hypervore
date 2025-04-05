@@ -1,4 +1,4 @@
-# Social Media Search Engine Project Plan v0.1
+# Social Media Search Engine Project Plan v0.1.1
 - verbose mode: off
 - full focus mode: off
 
@@ -24,7 +24,7 @@
   - [files: Dockerfile, docker-compose.yml, .env.example, vitest.config.ts]
 
 ## Backend Development
-- [ ] #3 Set up Express.js server with MongoDB connection [~4h] [P1] (←1 →5,6) #backend
+- [x] #3 Set up Express.js server with MongoDB connection [~4h] [P1] (←1 →5,6) #backend
   - Configure Express server with middleware
   - Set up MongoDB connection with Mongoose
   - Create basic API structure
@@ -115,6 +115,7 @@
 - [ ] ? Add Reddit integration [~2d] #backend #api
 - [ ] ? Implement user authentication system [~1d] #frontend #backend #security
 - [ ] ? Add personalized recommendations based on likes/dislikes [~3d] #backend #ml
+- [ ] ? Implement serverless functions for specific API endpoints [~2d] #backend #serverless
 
 ## Task Views
 
@@ -131,6 +132,9 @@
 - #pages: #12
 - #testing: #13, #14
 - #deployment: #15, #16
+- #security: ? (future task)
+- #ml: ? (future task)
+- #serverless: ? (future task)
 
 ### By Priority
 - [P1]: #1, #3, #4, #5, #6, #10, #11, #12, #16
@@ -141,4 +145,5 @@
 - [IP]: None
 - [BL]: None
 - [RV]: None
-- Not started: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16
+- Completed: #3
+- Not started: #1, #2, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16
