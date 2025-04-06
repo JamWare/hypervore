@@ -1,6 +1,7 @@
 import express from 'express';
 import type { Router, Request, Response, NextFunction } from 'express';
 import { videoRepository, type VideoFilterOptions, type VideoPaginationOptions } from '../repositories/VideoRepository.js';
+import { videosController } from '../controllers/videos.controller.js';
 
 const router: Router = express.Router();
 
@@ -149,5 +150,8 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction): Prom
     next(error);
   }
 });
+
+// GET /api/videos/stats - Get video statistics
+router.get('/stats', videosController.getVideoStats);
 
 export default router; 

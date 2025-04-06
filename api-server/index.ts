@@ -9,6 +9,7 @@ import { connectDB } from './db/connection.js';
 import routes from './routes/index.js';
 import { errorHandler, notFound } from './utils/errorHandler.js';
 import { initializeCronJobs } from './cron/index.js';
+import videosRoutes from './routes/videos.routes.js';
 
 // Initialize environment
 dotenv.config();
@@ -50,6 +51,7 @@ app.get('/', (req: Request, res: Response) => {
 
 // API routes
 app.use('/api', routes);
+app.use('/api/videos', videosRoutes);
 
 // API health check
 app.get('/api/health', (req: Request, res: Response) => {
