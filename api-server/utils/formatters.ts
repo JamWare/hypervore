@@ -1,17 +1,17 @@
 /**
  * Formats a YouTube ISO 8601 duration string to a human-readable format
- * @param {string} duration - YouTube ISO 8601 duration (e.g., "PT1H30M15S")
+ * @param {string | undefined | null} duration - YouTube ISO 8601 duration (e.g., "PT1H30M15S")
  * @returns {string} - Formatted duration (e.g., "1:30:15" or "30:15")
  */
-export const formatDuration = (duration) => {
+export const formatDuration = (duration: string | undefined | null): string => {
   if (!duration) return '0:00';
   
   // Remove the "PT" prefix
-  let durationString = duration.substring(2);
+  let durationString: string = duration.substring(2);
   
-  let hours = 0;
-  let minutes = 0;
-  let seconds = 0;
+  let hours: number = 0;
+  let minutes: number = 0;
+  let seconds: number = 0;
   
   // Extract hours if present
   if (durationString.includes('H')) {
@@ -43,24 +43,31 @@ export const formatDuration = (duration) => {
 
 /**
  * Formats a view count to a human-readable format
- * @param {number} count - The view count
+ * @param {number | string | undefined | null} count - The view count (can be string from API)
  * @returns {string} - Formatted view count (e.g., "1.5M", "300K", "1.2B")
  */
-export const formatCount = (count) => {
-  if (!count) return '0';
+export const formatCount = (count: number | string | undefined | null): string => {
+  if (count === null || count === undefined) return '0';
+
+  // Convert string count to number safely
+  const numCount = typeof count === 'string' ? parseInt(count, 10) : count;
   
-  if (count >= 1_000_000_000) {
-    return `${(count / 1_000_000_000).toFixed(1)}B`;
-  } else if (count >= 1_000_000) {
-    return `${(count / 1_000_000).toFixed(1)}M`;
-  } else if (count >= 1_000) {
-    return `${(count / 1_000).toFixed(1)}K`;
+  // Check if conversion resulted in NaN
+  if (isNaN(numCount)) return '0'; 
+
+  if (numCount >= 1_000_000_000) {
+    return `${(numCount / 1_000_000_000).toFixed(1)}B`;
+  } else if (numCount >= 1_000_000) {
+    return `${(numCount / 1_000_000).toFixed(1)}M`;
+  } else if (numCount >= 1_000) {
+    return `${(numCount / 1_000).toFixed(1)}K`;
   } else {
-    return count.toString();
+    return numCount.toString();
   }
 };
 
-export default {
-  formatDuration,
-  formatCount,
-}; 
+// No need for default export if using named exports
+// export default {
+//   formatDuration,
+//   formatCount,
+// };

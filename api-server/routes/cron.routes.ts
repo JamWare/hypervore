@@ -1,20 +1,24 @@
 import express from 'express';
-import youtubeFetcher from '../cron/youtube-fetcher.js';
+import type { Router, Request, Response, NextFunction } from 'express';
 
-const router = express.Router();
+import { fetchTrendingVideosForStorage, fetchVideosByCategories } from '../cron/youtube-fetcher.js';
+import type { FormattedVideo } from '../cron/youtube-fetcher.js';
+
+const router: Router = express.Router();
 
 /**
  * @route   POST /api/cron/fetch/trending
  * @desc    Manually trigger trending videos fetch
  * @access  Private (TODO: Add authentication in future)
  */
-router.post('/fetch/trending', async (req, res, next) => {
+router.post('/fetch/trending', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { maxResults = 50 } = req.body;
+    // Type request body, provide default if needed
+    const maxResults = (req.body.maxResults as number | undefined) || 50;
     
     console.log('[Manual Trigger] Fetching trending videos...');
-    const videos = await youtubeFetcher.fetchTrendingVideosForStorage({
-      maxResults: parseInt(maxResults, 10)
+    const videos: FormattedVideo[] = await fetchTrendingVideosForStorage({
+      maxResults: maxResults
     });
     
     // TODO: Store videos in database (will be implemented in step #6)
@@ -34,10 +38,10 @@ router.post('/fetch/trending', async (req, res, next) => {
  * @desc    Manually trigger category videos fetch
  * @access  Private (TODO: Add authentication in future)
  */
-router.post('/fetch/categories', async (req, res, next) => {
+router.post('/fetch/categories', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     console.log('[Manual Trigger] Fetching videos by categories...');
-    const videos = await youtubeFetcher.fetchVideosByCategories();
+    const videos: FormattedVideo[] = await fetchVideosByCategories();
     
     // TODO: Store videos in database (will be implemented in step #6)
     

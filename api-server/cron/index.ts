@@ -1,26 +1,36 @@
 import cron from 'node-cron';
-import youtubeFetcher from './youtube-fetcher.js';
+import type { ScheduledTask } from 'node-cron';
 
-// Initialize an object to store our cron jobs
-const cronJobs = {};
+// Import functions and types correctly
+import { fetchVideosByCategories, fetchTrendingVideosForStorage } from './youtube-fetcher.js';
+import type { FormattedVideo } from './youtube-fetcher.js';
+
+// Define a type for the cronJobs object
+interface CronJobRegistry {
+  [key: string]: ScheduledTask;
+}
+
+// Initialize an object to store our cron jobs with the defined type
+const cronJobs: CronJobRegistry = {};
 
 /**
  * Schedule a job to fetch trending videos daily at 9 AM
  */
-export const scheduleDailyVideoFetch = () => {
+export const scheduleDailyVideoFetch = (): void => {
   // '0 9 * * *' = Run at 9 AM every day
   cronJobs.dailyFetch = cron.schedule('0 9 * * *', async () => {
     console.log('[Cron] Starting daily video fetch at', new Date().toISOString());
     
     try {
       // Fetch videos from all categories
-      const videos = await youtubeFetcher.fetchVideosByCategories();
+      const videos: FormattedVideo[] = await fetchVideosByCategories();
       console.log(`[Cron] Successfully fetched ${videos.length} videos from all categories`);
       
       // TODO: Store videos in database (will be implemented in step #6)
       
     } catch (error) {
-      console.error('[Cron] Error in daily video fetch:', error.message);
+      // Type the error
+      console.error('[Cron] Error in daily video fetch:', (error as Error).message);
     }
   }, {
     scheduled: true,
@@ -33,14 +43,14 @@ export const scheduleDailyVideoFetch = () => {
 /**
  * Schedule a job to fetch trending videos every hour
  */
-export const scheduleHourlyTrendingFetch = () => {
+export const scheduleHourlyTrendingFetch = (): void => {
   // '0 * * * *' = Run at the start of every hour
   cronJobs.hourlyTrending = cron.schedule('0 * * * *', async () => {
     console.log('[Cron] Starting hourly trending fetch at', new Date().toISOString());
     
     try {
       // Fetch only general trending videos
-      const videos = await youtubeFetcher.fetchTrendingVideosForStorage({
+      const videos: FormattedVideo[] = await fetchTrendingVideosForStorage({
         maxResults: 50
       });
       console.log(`[Cron] Successfully fetched ${videos.length} trending videos`);
@@ -48,7 +58,8 @@ export const scheduleHourlyTrendingFetch = () => {
       // TODO: Store videos in database (will be implemented in step #6)
       
     } catch (error) {
-      console.error('[Cron] Error in hourly trending fetch:', error.message);
+      // Type the error
+      console.error('[Cron] Error in hourly trending fetch:', (error as Error).message);
     }
   }, {
     scheduled: true,
@@ -61,23 +72,24 @@ export const scheduleHourlyTrendingFetch = () => {
 /**
  * Stop all running cron jobs
  */
-export const stopAllJobs = () => {
-  Object.values(cronJobs).forEach(job => job.stop());
+export const stopAllJobs = (): void => {
+  Object.values(cronJobs).forEach((job: ScheduledTask) => job.stop());
   console.log('[Cron] All jobs stopped');
 };
 
 /**
  * Initialize all cron jobs
  */
-export const initializeCronJobs = () => {
+export const initializeCronJobs = (): void => {
   scheduleDailyVideoFetch();
   scheduleHourlyTrendingFetch();
   console.log('[Cron] All jobs initialized');
 };
 
-export default {
-  initializeCronJobs,
-  stopAllJobs,
-  scheduleDailyVideoFetch,
-  scheduleHourlyTrendingFetch,
-}; 
+// Exporting individually is often preferred in TypeScript
+// export default {
+//   initializeCronJobs,
+//   stopAllJobs,
+//   scheduleDailyVideoFetch,
+//   scheduleHourlyTrendingFetch,
+// }; 
