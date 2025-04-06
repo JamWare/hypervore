@@ -40,7 +40,9 @@ app.get('/', (req: Request, res: Response) => {
     endpoints: {
       health: '/api/health',
       youtube: '/api/youtube/trending',
-      cron: '/api/cron/fetch/trending'
+      cron: '/api/cron/fetch/trending',
+      videos: '/api/videos',
+      interactions: '/api/interactions/:videoId'
     },
     frontend: FRONTEND_URL
   });

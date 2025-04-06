@@ -4,6 +4,7 @@ import type { ScheduledTask } from 'node-cron';
 // Import functions and types correctly
 import { fetchVideosByCategories, fetchTrendingVideosForStorage } from './youtube-fetcher.js';
 import type { FormattedVideo } from './youtube-fetcher.js';
+import { videoRepository } from '../repositories/VideoRepository.js';
 
 // Define a type for the cronJobs object
 interface CronJobRegistry {
@@ -26,7 +27,9 @@ export const scheduleDailyVideoFetch = (): void => {
       const videos: FormattedVideo[] = await fetchVideosByCategories();
       console.log(`[Cron] Successfully fetched ${videos.length} videos from all categories`);
       
-      // TODO: Store videos in database (will be implemented in step #6)
+      // Store videos in database
+      const processedCount = await videoRepository.bulkCreateOrUpdate(videos);
+      console.log(`[Cron] Successfully stored ${processedCount} videos in the database`);
       
     } catch (error) {
       // Type the error
@@ -55,7 +58,9 @@ export const scheduleHourlyTrendingFetch = (): void => {
       });
       console.log(`[Cron] Successfully fetched ${videos.length} trending videos`);
       
-      // TODO: Store videos in database (will be implemented in step #6)
+      // Store videos in database
+      const processedCount = await videoRepository.bulkCreateOrUpdate(videos);
+      console.log(`[Cron] Successfully stored ${processedCount} trending videos in the database`);
       
     } catch (error) {
       // Type the error

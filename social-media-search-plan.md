@@ -42,7 +42,7 @@
   - Add manual trigger endpoint for on-demand fetching
   - [files: server/cron/index.js, server/cron/youtube-fetcher.js, server/routes/cron.routes.js]
 
-- [ ] #6 Create database models and repositories [~5h] [P1] (←3 →7,8) #backend #database
+- [x] #6 Create database models and repositories [~5h] [P1] (←3 →7,8) #backend #database
   - Define Video schema (id, title, thumbnail, views, likes, source, etc.)
   - Define UserInteraction schema (videoId, liked/disliked)
   - Implement CRUD operations for both models

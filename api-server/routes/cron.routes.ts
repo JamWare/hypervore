@@ -3,6 +3,7 @@ import type { Router, Request, Response, NextFunction } from 'express';
 
 import { fetchTrendingVideosForStorage, fetchVideosByCategories } from '../cron/youtube-fetcher.js';
 import type { FormattedVideo } from '../cron/youtube-fetcher.js';
+import { videoRepository } from '../repositories/VideoRepository.js';
 
 const router: Router = express.Router();
 
@@ -21,12 +22,14 @@ router.post('/fetch/trending', async (req: Request, res: Response, next: NextFun
       maxResults: maxResults
     });
     
-    // TODO: Store videos in database (will be implemented in step #6)
+    // Store videos in database
+    const processedCount = await videoRepository.bulkCreateOrUpdate(videos);
     
     res.json({
       success: true,
       message: 'Trending videos fetch completed',
-      count: videos.length
+      count: videos.length,
+      stored: processedCount
     });
   } catch (error) {
     next(error);
@@ -43,12 +46,14 @@ router.post('/fetch/categories', async (req: Request, res: Response, next: NextF
     console.log('[Manual Trigger] Fetching videos by categories...');
     const videos: FormattedVideo[] = await fetchVideosByCategories();
     
-    // TODO: Store videos in database (will be implemented in step #6)
+    // Store videos in database
+    const processedCount = await videoRepository.bulkCreateOrUpdate(videos);
     
     res.json({
       success: true,
       message: 'Category videos fetch completed',
-      count: videos.length
+      count: videos.length,
+      stored: processedCount
     });
   } catch (error) {
     next(error);
