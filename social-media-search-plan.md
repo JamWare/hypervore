@@ -1,26 +1,26 @@
-# Social Media Search Engine Project Plan v0.1.3
+# Social Media Search Engine Project Plan v0.1.4
 - verbose mode: off
 - full focus mode: off
 
 ## Architectural Decisions
 - Frontend: Nuxt.js (Vue 3), Swiper.js for swipe functionality, TailwindCSS for styling
 - Backend: Node.js with Express.js for API, YouTube Data API for fetching videos
-- Database: MongoDB for storing video data and user interactions
+- Database: MongoDB (managed via Docker Compose) for storing video data and user interactions
 - Authentication: JWT for future user authentication (optional for MVP)
 - Deployment: Docker containers on a cloud provider (AWS/GCP/Azure)
 - Scheduling: Node-cron for daily YouTube video fetching
 
 ## Core Infrastructure
-- [ ] #1 Initialize Nuxt.js project with required dependencies [~2h] [P1] (→2,3,4) #setup #frontend
+- [x] #1 Initialize Nuxt.js project with required dependencies [~2h] [P1] (→2,3,4) #setup #frontend
   - Set up Nuxt.js with TypeScript support
   - Install TailwindCSS, Swiper.js, and other UI dependencies
   - Configure ESLint and Prettier
   - [files: package.json, nuxt.config.ts, .gitignore, README.md]
 
-- [ ] #2 Configure development environment [~3h] [P2] (←1) #devops
-  - Set up Docker for local development
+- [x] #2 Configure development environment [~3h] [P2] (←1) #devops
+  - Set up Docker for local development (database only)
   - Configure environment variables
-  - Setup testing framework (Jest/Vitest)
+  - Setup testing framework (Vitest)
   - [files: Dockerfile, docker-compose.yml, .env.example, vitest.config.ts]
 
 ## Backend Development
@@ -75,7 +75,7 @@
 
 - [ ] #11 Connect frontend to backend API [~6h] [P1] (←7,8,9 →12) #frontend #integration
   - Implement API client with Axios/Fetch
-  - Create Pinia/Vuex store for video data
+  - Create Pinia store for video data
   - Add loading states and error handling
   - [files: composables/useApi.ts, stores/videos.ts, services/api.service.ts]
 
@@ -145,5 +145,5 @@
 - [IP]: None
 - [BL]: None
 - [RV]: None
-- Completed: #3, #4, #5
-- Not started: #1, #2, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16
+- Completed: #1, #2, #3, #4, #5
+- Not started: #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16

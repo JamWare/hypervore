@@ -2,5 +2,20 @@
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   devtools: { enabled: true },
-  modules: ['@nuxtjs/tailwindcss', 'nuxt-swiper', '@nuxt/eslint']
+  modules: ['@nuxtjs/tailwindcss', 'nuxt-swiper', '@nuxt/eslint'],
+  // Set explicit port for Nuxt
+  app: {
+    baseURL: '/',
+  },
+  devServer: {
+    port: parseInt(process.env.NUXT_PORT || '3000') // Use NUXT_PORT
+  },
+  nitro: {
+    devProxy: {
+      '/api': {
+        target: `http://localhost:${process.env.API_PORT || 3001}`,
+        changeOrigin: true
+      }
+    }
+  }
 })
