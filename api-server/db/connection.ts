@@ -4,16 +4,40 @@ import dotenv from 'dotenv';
 // Load environment variables
 dotenv.config();
 
-const MONGODB_URI: string = process.env.MONGODB_URI || 'mongodb://localhost:27017/social-media-search';
+export const isConnected = () => mongoose.connection.readyState === 1;
 
 export const connectDB = async (): Promise<void> => {
+  // If we're already connected, don't try to connect again
+  if (isConnected()) {
+    return;
+  }
+
+  // Define the variable name clearly
+  const mongoConnectionString = process.env.MONGO_URI;
+
+  if (!mongoConnectionString) {
+    console.error('MONGO_URI is not defined in the environment variables');
+    if (process.env.NODE_ENV !== 'test') {
+      process.exit(1);
+    } else {
+      // In tests, setup.ts should set process.env.MONGO_URI from mongodb-memory-server
+      throw new Error('MONGO_URI is not defined. Check test setup (setup.ts).');
+    }
+  }
+
   try {
-    await mongoose.connect(MONGODB_URI);
-    console.log('MongoDB connected successfully');
+    // Use the defined variable here
+    await mongoose.connect(mongoConnectionString);
+    if (process.env.NODE_ENV !== 'test') {
+      console.log('MongoDB connected successfully');
+    }
   } catch (error) {
-    // It's good practice to type the error, 'unknown' is safe
     console.error('MongoDB connection error:', error as unknown);
-    process.exit(1); // Exit with failure
+    if (process.env.NODE_ENV !== 'test') {
+      process.exit(1);
+    } else {
+      throw error;
+    }
   }
 };
 

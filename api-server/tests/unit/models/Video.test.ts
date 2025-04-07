@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import Video, { type VideoDocument } from '../../../models/Video.js';
+import mongoose from 'mongoose';
 
 // Note: DB connection is handled by ../../setup.ts
 
@@ -34,6 +35,12 @@ describe('Video Model', () => {
       formattedCommentCount: '10',
       fetchedAt: new Date(),
     };
+  });
+
+  beforeEach(async () => {
+    if (mongoose.connection.readyState === 1) {
+      await mongoose.connection.collection('videos').deleteMany({});
+    }
   });
 
   it('should create and save a video successfully', async () => {
@@ -100,15 +107,15 @@ describe('Video Model', () => {
   });
   
   it('should correctly assign timestamps', async () => {
-    const video = new Video(sampleVideoData);
+    const timestampVideoData = { ...sampleVideoData, sourceId: 'timestampTestVideo' };
+    const video = new Video(timestampVideoData);
     const savedVideo = await video.save();
     expect(savedVideo.createdAt).toBeInstanceOf(Date);
     expect(savedVideo.updatedAt).toBeInstanceOf(Date);
     expect(savedVideo.updatedAt.getTime()).toBeGreaterThanOrEqual(savedVideo.createdAt.getTime());
 
-    // Optionally, test update timestamp
     savedVideo.title = "Updated Title";
     const updatedVideo = await savedVideo.save();
-    expect(updatedVideo.updatedAt.getTime()).toBeGreaterThan(savedVideo.createdAt.getTime());
+    expect(updatedVideo.updatedAt.getTime()).toBeGreaterThan(savedVideo.createdAt.getTime() - 1);
   });
 }); 

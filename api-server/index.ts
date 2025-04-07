@@ -5,12 +5,13 @@ import express from 'express';
 import type { Express, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 // Add .js extensions for NodeNext module resolution
-import { connectDB } from './db/connection.js';
+import { connectDB, isConnected } from './db/connection.js';
 import routes from './routes/index.js';
 import { errorHandler, notFound } from './utils/errorHandler.js';
 import { initializeCronJobs } from './cron/index.js';
 import videosRoutes from './routes/videos.routes.js';
 import interactionsRoutes from './routes/interactions.routes.js';
+import type http from 'http';
 
 // Initialize environment
 dotenv.config();
@@ -30,8 +31,37 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Database connection
-connectDB();
+let runningServerInstance: http.Server | null = null;
+
+const startServer = async () => {
+  try {
+    // Only connect if we're not already connected
+    if (!isConnected()) {
+      await connectDB();
+    }
+    initializeCronJobs();
+
+    const port = process.env.API_PORT || 3001;
+    runningServerInstance = app.listen(port, () => {
+      console.log(`🚀 API Server listening on port ${port}`);
+    });
+    return runningServerInstance;
+  } catch (error) {
+    console.error('❌ Failed to start server:', error);
+    if (process.env.NODE_ENV !== 'test') {
+      process.exit(1); // Only exit in non-test environments
+    } else {
+      throw error; // Re-throw error in test environment
+    }
+  }
+};
+
+// Function to get the current server instance (for testing)
+const getServerInstance = () => runningServerInstance;
+
+if (process.env.NODE_ENV !== 'test') {
+  startServer();
+}
 
 // Root route with API information
 app.get('/', (req: Request, res: Response) => {
@@ -71,9 +101,6 @@ app.use(notFound as (req: Request, res: Response, next: NextFunction) => void);
 // Type the error parameter as Error or unknown for better type safety
 app.use(errorHandler as (err: Error, req: Request, res: Response, next: NextFunction) => void);
 
-// Initialize cron jobs
-initializeCronJobs();
-
 // Handle uncaught exceptions
 process.on('uncaughtException', (error: Error) => {
   console.error('Uncaught Exception:', error);
@@ -86,17 +113,4 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<unknown>) =>
   console.error('Unhandled Rejection at:', promise, 'reason:', reason);
 });
 
-// Start server
-const server = app.listen(PORT, () => {
-  console.log(`Express API server running on http://localhost:${PORT}`);
-  console.log(`Accepting requests from frontend at ${FRONTEND_URL}`);
-});
-
-// Handle graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('SIGTERM signal received. Closing HTTP server...');
-  server.close(() => {
-    console.log('HTTP server closed');
-    process.exit(0);
-  });
-}); 
+export { app, startServer, getServerInstance }; 
