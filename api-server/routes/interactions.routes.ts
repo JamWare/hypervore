@@ -2,6 +2,7 @@ import express from 'express';
 import type { Router, Request, Response, NextFunction } from 'express';
 import { userInteractionRepository } from '../repositories/UserInteractionRepository.js';
 import { videoRepository } from '../repositories/VideoRepository.js';
+import { interactionsController } from '../controllers/interactions.controller.js';
 
 const router: Router = express.Router();
 
@@ -146,5 +147,14 @@ router.get('/:videoId/user', async (req: Request, res: Response, next: NextFunct
     next(error);
   }
 });
+
+// POST /api/interactions - Record a like/dislike interaction
+router.post('/', interactionsController.recordInteraction);
+
+// GET /api/interactions - Get user's interaction history
+router.get('/', interactionsController.getUserInteractions);
+
+// GET /api/interactions/stats - Get interaction statistics
+router.get('/stats', interactionsController.getInteractionStats);
 
 export default router; 

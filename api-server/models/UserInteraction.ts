@@ -1,80 +1,45 @@
-import { Schema, model, type Document } from 'mongoose';
+import mongoose from 'mongoose';
 
-// Interface for the user interaction document
-export interface UserInteractionDocument extends Document {
-  videoId: Schema.Types.ObjectId; // Reference to Video model
-  ipAddress?: string;
-  userId?: string; // For future authentication
-  action: 'like' | 'dislike' | 'skip' | 'view';
-  createdAt: Date;
-  updatedAt: Date;
+export interface IUserInteraction {
+  videoId: mongoose.Types.ObjectId;
+  interactionType: 'like' | 'dislike';
+  sessionId: string; // For anonymous users
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
-// Schema definition
-const userInteractionSchema = new Schema<UserInteractionDocument>(
+const userInteractionSchema = new mongoose.Schema<IUserInteraction>(
   {
     videoId: {
-      type: Schema.Types.ObjectId,
+      type: mongoose.Schema.Types.ObjectId,
       ref: 'Video',
+      required: true
+    },
+    interactionType: {
+      type: String,
+      enum: ['like', 'dislike'],
+      required: true
+    },
+    sessionId: {
+      type: String,
       required: true,
-    },
-    ipAddress: {
-      type: String,
-    },
-    userId: {
-      type: String,
-    },
-    action: {
-      type: String,
-      enum: ['like', 'dislike', 'skip', 'view'],
-      required: true,
-    },
+      index: true // For faster lookups by session
+    }
   },
   {
-    timestamps: true,
-    toJSON: {
-      virtuals: true,
-      transform: (_doc, ret) => {
-        delete ret._id;
-        return ret;
-      },
-    },
-    toObject: { virtuals: true },
+    timestamps: true
   }
 );
 
-// Add compound index for efficient queries and aggregations
-userInteractionSchema.index({ videoId: 1, action: 1 });
-userInteractionSchema.index({ createdAt: -1 });
-userInteractionSchema.index({ userId: 1 }, { sparse: true });
-userInteractionSchema.index({ ipAddress: 1 }, { sparse: true });
-
-// Ensure one user can have only one interaction type per video (except for views)
-// If IP address is used to identify users
+// Create compound index for unique interactions per session and video
 userInteractionSchema.index(
-  { videoId: 1, ipAddress: 1, action: 1 },
-  { 
-    unique: true, 
-    partialFilterExpression: { 
-      action: { $in: ['like', 'dislike'] },
-      ipAddress: { $exists: true }
-    }
-  }
+  { sessionId: 1, videoId: 1 },
+  { unique: true }
 );
 
-// If userId is used to identify users
-userInteractionSchema.index(
-  { videoId: 1, userId: 1, action: 1 },
-  { 
-    unique: true, 
-    partialFilterExpression: { 
-      action: { $in: ['like', 'dislike'] },
-      userId: { $exists: true }
-    }
-  }
-);
+// Add index for analytics queries
+userInteractionSchema.index({ interactionType: 1, createdAt: -1 });
 
-// Create and export the model
-const UserInteraction = model<UserInteractionDocument>('UserInteraction', userInteractionSchema);
+const UserInteraction = mongoose.model<IUserInteraction>('UserInteraction', userInteractionSchema);
 
 export default UserInteraction; 
