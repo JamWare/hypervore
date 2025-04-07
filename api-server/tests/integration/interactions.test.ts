@@ -10,13 +10,14 @@ import type http from 'http';
 const api = request(app);
 const mockSessionId = 'integration-test-session-123';
 const testVideoId: mongoose.Types.ObjectId = new mongoose.Types.ObjectId(); // Use const
-let server: http.Server | null;
+let server: http.Server;
 
 describe('/api/interactions Integration Tests', () => {
 
   beforeAll(async () => {
-    server = await startServer();
-    if (!server) throw new Error('Server failed to start');
+    const startedServer = await startServer();
+    if (!startedServer) throw new Error('Server failed to start');
+    server = startedServer; // Assign the non-null server
 
     // Create a test video with all required fields
     const video = await Video.create({
@@ -32,18 +33,31 @@ describe('/api/interactions Integration Tests', () => {
       channelTitle: 'Test Channel',
       videoUrl: 'https://youtube.com/watch?v=int-test-123'
     });
+    
     if (!video) throw new Error('Failed to create test video');
   });
 
   afterAll(async () => {
     // Clean up test video and interactions (in correct order)
     await UserInteraction.deleteMany({ sessionId: mockSessionId });
+    await UserInteraction.deleteMany({ sessionId: mockSessionId + '-ratelimit-test' }); // Clean up rate limit test interactions
     await Video.findByIdAndDelete(testVideoId);
-    if (server) {
-      await new Promise<void>((resolve) => {
-        server.close(() => resolve());
-      });
-    }
+    
+    // Close server properly
+    await new Promise<void>((resolve, reject) => {
+        if (server) {
+            server.close((err) => {
+                if (err) {
+                    console.error('Error closing server:', err);
+                    return reject(err);
+                }
+                console.log('Test server closed successfully.');
+                resolve();
+            });
+        } else {
+            resolve(); // Resolve if server wasn't started
+        }
+    });
     console.log('Test cleanup completed');
   });
 
@@ -213,5 +227,60 @@ describe('/api/interactions Integration Tests', () => {
         expect.objectContaining({ type: 'dislike', count: expect.any(Number), uniqueUsers: expect.any(Number) })
       ]));
     });
+  });
+
+  // Add a new describe block for Rate Limiting tests
+  describe('POST /api/interactions - Rate Limiting', () => {
+    const rateLimitPayload = {
+      videoId: testVideoId?.toString(),
+      interactionType: 'like' as 'like' | 'dislike'
+    };
+    const limit = 100; // Match the limit set in interactions.routes.ts
+    // Use unique session IDs for rate limit tests to prevent interference
+    const allowSessionId = mockSessionId + '-allow-test';
+    const blockSessionId = mockSessionId + '-block-test'; // Renamed for clarity
+
+    // Clean up interactions for these specific session IDs before each rate limit test
+    beforeEach(async () => {
+        await UserInteraction.deleteMany({ sessionId: { $in: [allowSessionId, blockSessionId] } });
+    });
+
+    it(`should allow requests below the limit (e.g., 5 requests)`, async () => {
+      for (let i = 0; i < 5; i++) {
+        const res = await api
+          .post('/api/interactions')
+          .set('x-session-id', allowSessionId) // Use unique session ID
+          .send({ ...rateLimitPayload, interactionType: i % 2 === 0 ? 'like' : 'dislike' })
+          .expect(200);
+        // Check rate limit headers (use lowercase legacy names)
+        expect(res.headers['x-ratelimit-limit']).toBe(limit.toString());
+        expect(res.headers['x-ratelimit-remaining']).toBe((limit - 1 - i).toString());
+        expect(res.headers['x-ratelimit-reset']).toBeDefined();
+      }
+    });
+
+    it(`should block requests exceeding the limit (e.g., ${limit + 1} requests)`, async () => {
+      // Hit the endpoint 'limit' times first to reach the limit
+      for (let i = 0; i < limit; i++) {
+         await api
+          .post('/api/interactions')
+          .set('x-session-id', blockSessionId) // Use unique session ID
+          .send({ ...rateLimitPayload, interactionType: i % 2 === 0 ? 'like' : 'dislike' })
+          .expect(200); // Expect 200 for allowed requests
+      }
+
+      // The (limit + 1)th request should be blocked
+      const res = await api
+        .post('/api/interactions')
+        .set('x-session-id', blockSessionId) // Same unique session ID
+        .send(rateLimitPayload)
+        .expect(429); // Expect 429 Too Many Requests
+
+      expect(res.text).toContain('Too many requests from this session');
+      // Check rate limit headers (use lowercase legacy names)
+      expect(res.headers['x-ratelimit-limit']).toBe(limit.toString());
+      expect(res.headers['x-ratelimit-remaining']).toBe('0'); // Should be 0 after hitting the limit
+      expect(res.headers['retry-after']).toBeDefined(); // Should suggest when to retry
+    }, 20000); // Increase timeout for this test as it makes many requests
   });
 }); 

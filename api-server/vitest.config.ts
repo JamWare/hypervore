@@ -6,6 +6,10 @@ export default defineConfig({
     environment: 'node', // Use Node.js environment for backend tests
     setupFiles: ['./api-server/tests/setup.ts'], // Correct path from project root
     include: ['**/*.test.ts'], // Look for test files in the api-server directory
+    // Add sequencer configuration to run tests serially
+    sequence: {
+      concurrent: false // Use this option to disable concurrent test files
+    },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

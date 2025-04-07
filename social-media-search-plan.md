@@ -48,17 +48,17 @@
   - Implement CRUD operations for both models
   - [files: server/models/, server/repositories/]
 
-- [ ] #7 Develop API endpoints for video retrieval [~4h] [P2] (←5,6 →11) #backend #api
+- [x] #7 Develop API endpoints for video retrieval [~4h] [P2] (←5,6 →11) #backend #api 🟡
   - Create endpoint to get top videos of the day
   - Add pagination and filtering options
   - Implement proper error handling
   - [files: server/routes/videos.routes.js, server/controllers/videos.controller.js]
 
-- [ ] #8 Implement swipe interaction API [~3h] [P2] (←6 →11) #backend #api
+- [x] #8 Implement swipe interaction API [~3h] [P2] (←6 →11) #backend #api 🟢
   - Create endpoint to record user like/dislike actions
   - Implement analytics storage for interaction data
   - Add validation and rate limiting
-  - [files: server/routes/interactions.routes.js, server/controllers/interactions.controller.js]
+  - [files: api-server/routes/interactions.routes.ts, api-server/controllers/interactions.controller.ts]
 
 ## Frontend Development
 - [ ] #9 Design and implement UI component library [~1d] [P2] (←4 →10,11) #frontend #ui

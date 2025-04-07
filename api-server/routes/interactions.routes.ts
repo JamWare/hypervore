@@ -3,8 +3,29 @@ import type { Router, Request, Response, NextFunction } from 'express';
 import { userInteractionRepository } from '../repositories/UserInteractionRepository.js';
 import { videoRepository } from '../repositories/VideoRepository.js';
 import { interactionsController } from '../controllers/interactions.controller.js';
+import rateLimit from 'express-rate-limit';
 
 const router: Router = express.Router();
+
+// Define rate limiter options
+const interactionsLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000, // 15 minutes
+	max: 100, // Limit each session to 100 requests per windowMs
+	message: 'Too many requests from this session, please try again after 15 minutes',
+	headers: true, // Send rate limit headers with response
+    // Use x-session-id as the key for rate limiting, fallback to IP if header missing
+    keyGenerator: (req: Request): string => {
+        const sessionId = req.headers['x-session-id'] as string;
+        // Fallback to IP (ensure it exists and is a string, provide default if necessary)
+        const ip = req.ip || 'unknown-ip';
+        return sessionId ? sessionId : ip;
+    },
+    // Skip rate limiting if session ID is not present (it will be caught by validation later)
+    skip: (req: Request) => !req.headers['x-session-id'],
+});
+
+// Apply the rate limiter to all interaction routes
+router.use(interactionsLimiter);
 
 /**
  * @route   POST /api/interactions/:videoId
@@ -148,13 +169,13 @@ router.get('/:videoId/user', async (req: Request, res: Response, next: NextFunct
   }
 });
 
-// POST /api/interactions - Record a like/dislike interaction
+// POST /api/interactions - Record a new interaction (like/dislike)
 router.post('/', interactionsController.recordInteraction);
 
-// GET /api/interactions - Get user's interaction history
+// GET /api/interactions - Get interaction history for the current session
 router.get('/', interactionsController.getUserInteractions);
 
-// GET /api/interactions/stats - Get interaction statistics
+// GET /api/interactions/stats - Get aggregated interaction statistics
 router.get('/stats', interactionsController.getInteractionStats);
 
 export default router; 
