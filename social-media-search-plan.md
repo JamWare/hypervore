@@ -48,7 +48,7 @@
   - Implement CRUD operations for both models
   - [files: server/models/, server/repositories/]
 
-- [x] #7 Develop API endpoints for video retrieval [~4h] [P2] (←5,6 →11) #backend #api 🟡
+- [x] #7 Develop API endpoints for video retrieval [~4h] [P2] (←5,6 →11) #backend #api 🟢
   - Create endpoint to get top videos of the day
   - Add pagination and filtering options
   - Implement proper error handling
