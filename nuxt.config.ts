@@ -7,7 +7,12 @@ export default defineNuxtConfig({
     'swiper/css',
     'swiper/css/effect-cards',
   ],
-  modules: ['@nuxtjs/tailwindcss', 'nuxt-swiper', '@nuxt/eslint'],
+  modules: [
+    '@nuxtjs/tailwindcss',
+    '@pinia/nuxt',
+    'nuxt-swiper',
+    '@nuxt/eslint',
+  ],
   // Set explicit port for Nuxt
   app: {
     baseURL: '/',

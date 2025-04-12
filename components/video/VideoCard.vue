@@ -61,16 +61,7 @@
 </template>
 
 <script setup lang="ts">
-interface Video {
-  id: string
-  title: string
-  thumbnail: string
-  duration: number
-  views: number
-  publishedAt: string
-  channelTitle: string
-  channelThumbnail: string
-}
+import type { Video } from '~/types'
 
 interface Props {
   video: Video
