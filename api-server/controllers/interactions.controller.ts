@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import UserInteraction from '../models/UserInteraction.js';
-import Video from '../models/Video.js';
+import { Video } from '../models/Video.js';
 
 interface InteractionBody {
   videoId: string;

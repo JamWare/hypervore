@@ -9,8 +9,8 @@ import { connectDB, isConnected } from './db/connection.js';
 import routes from './routes/index.js';
 import { errorHandler, notFound } from './utils/errorHandler.js';
 import { initializeCronJobs } from './cron/index.js';
-import videosRoutes from './routes/videos.routes.js';
-import interactionsRoutes from './routes/interactions.routes.js';
+// import videosRoutes from './routes/videos.routes.js'; // Removed unused import
+// import interactionsRoutes from './routes/interactions.routes.js'; // Removed unused import
 import type http from 'http';
 
 // Initialize environment
@@ -18,7 +18,7 @@ dotenv.config();
 
 // Initialize Express app
 const app: Express = express();
-const PORT: number = parseInt(process.env.API_PORT || '3001', 10);
+// const PORT: number = parseInt(process.env.API_PORT || '3001', 10); // Removed unused variable
 const FRONTEND_URL: string = process.env.FRONTEND_URL || 'http://localhost:3000';
 
 // Middleware
@@ -106,19 +106,18 @@ app.get('/', (req: Request, res: Response) => {
 });
 
 // API routes
-app.use('/api', routes);
-app.use('/api/videos', videosRoutes);
-app.use('/api/interactions', interactionsRoutes);
+app.use('/', routes);
 
 // API health check
-app.get('/api/health', (req: Request, res: Response) => {
-  res.json({
-    status: 'success',
-    message: 'API is healthy',
-    timestamp: new Date().toISOString(),
-    port: PORT
-  });
-});
+// Health check is now handled by the main router mounted at '/'
+// app.get('/api/health', (req: Request, res: Response) => {
+//   res.json({
+//     status: 'success',
+//     message: 'API is healthy',
+//     timestamp: new Date().toISOString(),
+//     port: PORT
+//   });
+// });
 
 // Apply error handling middleware
 // Use specific types for middleware

@@ -23,9 +23,15 @@ export default defineNuxtConfig({
   nitro: {
     devProxy: {
       '/api': {
-        target: `http://localhost:${process.env.API_PORT || 3001}`,
+        target: process.env.API_URL || 'http://localhost:3001',
         changeOrigin: true
       }
+    }
+  },
+  // Add runtime config for API URL
+  runtimeConfig: {
+    public: {
+      apiUrl: process.env.API_URL || 'http://localhost:3001'
     }
   }
 })

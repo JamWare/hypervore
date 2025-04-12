@@ -21,9 +21,10 @@
       @slide-change="onSlideChange"
       class="h-full"
     >
+      <!-- Only render valid video objects -->
       <SwiperSlide 
-        v-for="(video, index) in videos" 
-        :key="video.id"
+        v-for="(video, index) in validVideos" 
+        :key="video.id || index"
         :virtual-index="index"
         class="!h-auto"
       >
@@ -40,7 +41,7 @@
       </SwiperSlide>
 
       <!-- Empty slide to show when all cards are swiped -->
-      <SwiperSlide v-if="videos.length === 0" class="!h-auto">
+      <SwiperSlide v-if="validVideos.length === 0" class="!h-auto">
         <div class="flex items-center justify-center h-64 bg-gray-100 rounded-xl">
           <p class="text-gray-500">No more videos to show</p>
         </div>
@@ -94,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import { Virtual, EffectCards } from 'swiper/modules'
 import type { Swiper as SwiperType } from 'swiper/types'
@@ -113,6 +114,17 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits(['like', 'dislike', 'loadMore'])
+
+// Filter out invalid videos
+const validVideos = computed(() => {
+  return props.videos.filter(video => 
+    video && 
+    typeof video === 'object' && 
+    video.id && 
+    video.title && 
+    typeof video.duration === 'number'
+  )
+})
 
 const swiper = ref<SwiperType>()
 const swiperContainer = ref<HTMLElement | null>(null)
@@ -136,10 +148,16 @@ const { isSwiping } = useSwipeGesture(swiperContainer, {
     swipeDirection.value = null
   },
   onSwipeLeft: () => {
-    handleDislike(props.videos[swiper.value?.activeIndex ?? 0])
+    const activeIndex = swiper.value?.activeIndex ?? 0
+    if (validVideos.value[activeIndex]) {
+      handleDislike(validVideos.value[activeIndex])
+    }
   },
   onSwipeRight: () => {
-    handleLike(props.videos[swiper.value?.activeIndex ?? 0])
+    const activeIndex = swiper.value?.activeIndex ?? 0
+    if (validVideos.value[activeIndex]) {
+      handleLike(validVideos.value[activeIndex])
+    }
   }
 })
 
@@ -154,7 +172,7 @@ const onSwiper = (swiperInstance: SwiperType) => {
 
 const onSlideChange = () => {
   // Load more videos when we're close to the end
-  if (swiper.value && props.videos.length - swiper.value.activeIndex < 3) {
+  if (swiper.value && validVideos.value.length - swiper.value.activeIndex < 3) {
     emit('loadMore')
   }
 }
@@ -192,4 +210,4 @@ const handleDislike = (video: Video) => {
   opacity: 0.5;
   transform: scale(0.9);
 }
-</style> 
+</style>

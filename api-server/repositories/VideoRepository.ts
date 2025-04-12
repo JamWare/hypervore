@@ -1,4 +1,4 @@
-import Video, { type VideoDocument } from '../models/Video.js';
+import { Video, type VideoDocument } from '../models/Video.js';
 import type { FormattedVideo } from '../cron/youtube-fetcher.js';
 import type { FilterQuery } from 'mongoose';
 
