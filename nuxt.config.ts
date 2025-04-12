@@ -2,6 +2,11 @@
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   devtools: { enabled: true },
+  css: [
+    'remixicon/fonts/remixicon.css',
+    'swiper/css',
+    'swiper/css/effect-cards',
+  ],
   modules: ['@nuxtjs/tailwindcss', 'nuxt-swiper', '@nuxt/eslint'],
   // Set explicit port for Nuxt
   app: {
