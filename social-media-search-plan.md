@@ -67,19 +67,19 @@
   - Implement swipe card container
   - [files: components/ui/, components/video/VideoCard.vue]
 
-- [ ] #10 Develop swipe interaction functionality [~1d] [P1] (←9 →12) #frontend #ui
+- [x] #10 Develop swipe interaction functionality [~1d] [P1] (←9 →12) #frontend #ui
   - Implement Swiper.js integration for horizontal swiping
   - Add animations for like/dislike actions
   - Create swipe gesture handlers
   - [files: components/video/VideoSwiper.vue, composables/useSwipeGesture.ts]
 
-- [ ] #11 Connect frontend to backend API [~6h] [P1] (←7,8,9 →12) #frontend #integration
+- [x] #11 Connect frontend to backend API [~6h] [P1] (←7,8,9 →12) #frontend #integration
   - Implement API client with Axios/Fetch
   - Create Pinia store for video data
   - Add loading states and error handling
   - [files: composables/useApi.ts, stores/videos.ts, services/api.service.ts]
 
-- [ ] #12 Build main video feed page [~6h] [P1] (←10,11) #frontend #pages
+- [ ] #12 Build main video feed page [~6h] [P1] (←10,11) #frontend #pages 🟡
   - Implement main page layout
   - Add video loading and pagination
   - Create user interaction feedback UI
