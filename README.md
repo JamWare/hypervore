@@ -27,6 +27,10 @@ Start the development server on `http://localhost:3000`:
 ```bash
 # npm
 npm run dev
+docker-compose up -d
+npm run dev:api
+
+
 
 # pnpm
 pnpm dev

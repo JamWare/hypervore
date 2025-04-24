@@ -4,86 +4,162 @@
     class="relative bg-white rounded-xl shadow-lg overflow-hidden transform transition-transform duration-200"
     :class="{ 'scale-95': isBeingDragged }"
   >
-    <!-- Thumbnail -->
-    <div class="relative aspect-video">
-      <img 
-        :src="safeVideo.thumbnail || '/placeholder.jpg'" 
-        :alt="safeVideo.title"
-        class="w-full h-full object-cover"
-        @error="handleImageError"
-      />
-      <div class="absolute bottom-2 right-2 bg-black bg-opacity-75 text-white text-sm px-2 py-1 rounded">
-        {{ formatDuration(safeVideo.duration) }}
+    <!-- Video Modal -->
+    <div v-if="isPlaying" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-75">
+      <div class="relative w-full max-w-4xl aspect-video">
+        <button 
+          class="absolute -top-10 right-0 text-white hover:text-gray-300"
+          @click="isPlaying = false"
+        >
+          <i class="ri-close-line text-2xl" />
+        </button>
+        <iframe
+          :src="`https://www.youtube.com/embed/${videoId}?autoplay=1`"
+          class="w-full h-full"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        ></iframe>
       </div>
     </div>
 
-    <!-- Content -->
-    <div class="p-4">
-      <h3 class="text-lg font-semibold line-clamp-2 mb-2">{{ safeVideo.title }}</h3>
-      
-      <div class="flex items-center text-sm text-gray-600 mb-3">
-        <span class="flex items-center">
-          <i class="ri-eye-line mr-1" />
-          {{ formatViews(safeVideo.views) }}
-        </span>
-        <span class="mx-2">•</span>
-        <span>{{ formatDate(safeVideo.publishedAt) }}</span>
+    <div v-if="error" class="p-4">
+      <p class="text-red-500 text-sm">{{ error }}</p>
+      <button 
+        class="mt-2 text-sm text-primary-600 hover:text-primary-700"
+        @click="$emit('retry')"
+      >
+        Try Again
+      </button>
+    </div>
+    <template v-else>
+      <!-- Thumbnail with Play Button -->
+      <div class="relative aspect-video group cursor-pointer" @click="playVideo">
+        <img 
+          class="w-full h-full object-cover"
+          :src="safeVideo.thumbnail" 
+          :alt="safeVideo.title"
+          @error="handleImageError"
+        >
+        <div class="absolute inset-0 flex items-center justify-center">
+          <div class="w-12 h-12 rounded-full bg-black bg-opacity-75 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+            <i class="ri-play-fill text-white text-2xl" />
+          </div>
+        </div>
+        <div class="absolute bottom-2 right-2 bg-black bg-opacity-75 text-white text-sm px-2 py-1 rounded">
+          {{ formatDuration(safeVideo.duration) }}
+        </div>
       </div>
 
-      <div class="flex items-center justify-between">
-        <div class="flex items-center">
-          <img 
-            :src="safeVideo.channelThumbnail || '/channel-placeholder.jpg'" 
-            :alt="safeVideo.channelTitle"
-            class="w-8 h-8 rounded-full mr-2"
-            @error="handleChannelImageError"
-          />
-          <span class="text-sm font-medium">{{ safeVideo.channelTitle }}</span>
-        </div>
+      <!-- Content -->
+      <div class="p-4">
+        <h3 class="text-lg font-semibold line-clamp-2 mb-2">{{ safeVideo.title }}</h3>
         
-        <div class="flex gap-2">
-          <UiButton 
-            variant="outline" 
-            size="sm"
-            @click="$emit('like')"
-          >
-            <i class="ri-thumb-up-line" />
-          </UiButton>
-          <UiButton 
-            variant="outline" 
-            size="sm"
-            @click="$emit('dislike')"
-          >
-            <i class="ri-thumb-down-line" />
-          </UiButton>
+        <div class="flex items-center text-sm text-gray-600 mb-3">
+          <span class="flex items-center">
+            <i class="ri-eye-line mr-1" />
+            {{ formatViews(safeVideo.views) }}
+          </span>
+          <span class="mx-2">•</span>
+          <span>{{ formatDate(safeVideo.publishedAt) }}</span>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <div class="flex items-center">
+            <img 
+              class="w-8 h-8 rounded-full mr-2"
+              :src="safeVideo.channelThumbnail" 
+              :alt="safeVideo.channelTitle"
+              @error="handleChannelImageError"
+            >
+            <span class="text-sm font-medium">{{ safeVideo.channelTitle }}</span>
+          </div>
+          
+          <div class="flex gap-2">
+            <UiButton 
+              variant="outline" 
+              size="sm"
+              :disabled="isLoading"
+              @click.stop="handleLike"
+            >
+              <i class="ri-thumb-up-line" />
+            </UiButton>
+            <UiButton 
+              variant="outline" 
+              size="sm"
+              :disabled="isLoading"
+              @click.stop="handleDislike"
+            >
+              <i class="ri-thumb-down-line" />
+            </UiButton>
+          </div>
         </div>
       </div>
-    </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Video } from '~/types'
 
 interface Props {
   video: Video
   isBeingDragged?: boolean
+  isLoading?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  isBeingDragged: false
+  isBeingDragged: false,
+  isLoading: false
 })
 
-defineEmits(['like', 'dislike'])
+const emit = defineEmits(['like', 'dislike', 'retry'])
+
+const error = ref<string | null>(null)
+const isPlaying = ref(false)
 
 // Set fallback images for broken image links
-const thumbnailFallback = ref('/placeholder.jpg')
-const channelThumbnailFallback = ref('/channel-placeholder.jpg')
+const thumbnailFallback = ref('/images/placeholder.jpg')
+const channelThumbnailFallback = ref('/images/channel-placeholder.jpg')
+
+// Extract video ID from URL or use the video ID directly
+const videoId = computed(() => {
+  const video = props.video
+  if (!video || !video.id) return ''
+  
+  // If it's already a video ID, return it
+  if (video.id.length === 11) return video.id
+  
+  // Try to extract ID from URL
+  const urlMatch = video.id.match(/(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?/\s]{11})/i)
+  return urlMatch ? urlMatch[1] : video.id
+})
+
+// Handle video validation errors separately from the computed property
+const validateVideo = (video: unknown): { isValid: boolean; error?: string } => {
+  if (!video || typeof video !== 'object') {
+    return { isValid: false, error: 'Invalid video data' }
+  }
+  return { isValid: true }
+}
 
 // Create a safe video object with fallbacks for all properties
 const safeVideo = computed(() => {
-  const video = props.video || {} as any
+  const validation = validateVideo(props.video)
+  if (!validation.isValid) {
+    return {
+      id: '',
+      title: 'Error Loading Video',
+      thumbnail: thumbnailFallback.value,
+      duration: 0,
+      views: 0,
+      publishedAt: new Date().toISOString(),
+      channelTitle: 'Unknown Channel',
+      channelThumbnail: channelThumbnailFallback.value
+    }
+  }
+
+  const video = props.video as Video
   return {
     id: video.id || '',
     title: video.title || 'Untitled Video',
@@ -96,6 +172,11 @@ const safeVideo = computed(() => {
   }
 })
 
+// Watch for validation errors
+watch(() => validateVideo(props.video), (validation) => {
+  error.value = validation.error || null
+})
+
 const handleImageError = (event: Event) => {
   const target = event.target as HTMLImageElement
   target.src = thumbnailFallback.value
@@ -106,20 +187,46 @@ const handleChannelImageError = (event: Event) => {
   target.src = channelThumbnailFallback.value
 }
 
+const handleLike = () => {
+  if (!props.isLoading) {
+    emit('like')
+  }
+}
+
+const handleDislike = () => {
+  if (!props.isLoading) {
+    emit('dislike')
+  }
+}
+
+const playVideo = () => {
+  if (videoId.value) {
+    isPlaying.value = true
+  }
+}
+
 const formatViews = (views: number): string => {
-  if (views >= 1000000) {
-    return `${(views / 1000000).toFixed(1)}M views`
+  try {
+    if (views >= 1_000_000) {
+      return `${(views / 1_000_000).toFixed(1)}M views`
+    }
+    if (views >= 1_000) {
+      return `${(views / 1_000).toFixed(1)}K views`
+    }
+    return `${views.toLocaleString()} views`
+  } catch {
+    return '0 views'
   }
-  if (views >= 1000) {
-    return `${(views / 1000).toFixed(1)}K views`
-  }
-  return `${views} views`
 }
 
 const formatDuration = (seconds: number): string => {
-  const minutes = Math.floor(seconds / 60)
-  const remainingSeconds = seconds % 60
-  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`
+  try {
+    const minutes = Math.floor(seconds / 60)
+    const remainingSeconds = seconds % 60
+    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`
+  } catch {
+    return '0:00'
+  }
 }
 
 const formatDate = (date: string): string => {
@@ -140,8 +247,7 @@ const formatDate = (date: string): string => {
     if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`
     if (diffDays < 365) return `${Math.floor(diffDays / 30)} months ago`
     return `${Math.floor(diffDays / 365)} years ago`
-  } catch (error) {
-    console.error('Error formatting date:', error)
+  } catch {
     return 'Recently'
   }
 }

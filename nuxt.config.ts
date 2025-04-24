@@ -16,6 +16,11 @@ export default defineNuxtConfig({
   // Set explicit port for Nuxt
   app: {
     baseURL: '/',
+    head: {
+      link: [
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }
+      ]
+    },
   },
   devServer: {
     port: parseInt(process.env.NUXT_PORT || '3000') // Use NUXT_PORT
