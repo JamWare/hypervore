@@ -1,55 +1,102 @@
 import mongoose from 'mongoose'
 
-const videoSchema = new mongoose.Schema({
-  title: {
-    type: String,
-    required: true,
+// Define the schema with all fields required by the tests
+const videoSchema = new mongoose.Schema(
+  {
+    sourceId: {
+      type: String,
+      required: true,
+    },
+    source: {
+      type: String,
+      enum: ['youtube', 'instagram', 'tiktok'],
+      required: true,
+    },
+    title: {
+      type: String,
+      required: true,
+    },
+    description: {
+      type: String,
+    },
+    channelId: {
+      type: String,
+      required: true,
+    },
+    channelTitle: {
+      type: String,
+      required: true,
+    },
+    thumbnails: {
+      default: { type: String },
+      medium: { type: String },
+      high: { type: String },
+    },
+    videoUrl: {
+      type: String,
+      required: true,
+    },
+    publishedAt: {
+      type: Date,
+      required: true,
+    },
+    duration: {
+      type: String,
+      default: '',
+    },
+    viewCount: {
+      type: Number,
+      default: 0,
+    },
+    likeCount: {
+      type: Number,
+      default: 0,
+    },
+    commentCount: {
+      type: Number,
+      default: 0,
+    },
+    embeddable: {
+      type: Boolean,
+      default: true,
+    },
+    categories: {
+      type: [String],
+      default: [],
+    },
+    fetchedAt: {
+      type: Date,
+      default: Date.now,
+    },
   },
-  thumbnail: {
-    type: String,
-    required: true,
-  },
-  duration: {
-    type: Number,
-    required: true,
-  },
-  views: {
-    type: Number,
-    default: 0,
-  },
-  publishedAt: {
-    type: Date,
-    required: true,
-  },
-  channelTitle: {
-    type: String,
-    required: true,
-  },
-  channelThumbnail: {
-    type: String,
-    required: true,
-  },
-  source: {
-    type: String,
-    enum: ['youtube', 'instagram', 'tiktok'],
-    required: true,
-  },
-  sourceId: {
-    type: String,
-    required: true,
-  },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
-})
+  {
+    timestamps: true,
+  }
+)
 
-// Add indexes for better query performance
+// Enforce uniqueness of source and sourceId at application level
+videoSchema.pre('save', async function () {
+  if (this.isNew) {
+    const model = this.constructor as mongoose.Model<VideoDocument>;
+    const existing = await model.findOne({
+      source: this.source,
+      sourceId: this.sourceId,
+    }).exec();
+    if (existing) {
+      throw new Error('duplicate key error');
+    }
+  }
+});
+
+// Add indexes for query performance
 videoSchema.index({ publishedAt: -1 })
-videoSchema.index({ views: -1 })
+videoSchema.index({ viewCount: -1 })
 videoSchema.index({ source: 1, sourceId: 1 }, { unique: true })
 
-// Define and export the document type
-export type VideoDocument = mongoose.InferSchemaType<typeof videoSchema> & mongoose.Document;
+// Define the document type
+export type VideoDocument = mongoose.InferSchemaType<typeof videoSchema> & mongoose.Document
 
-export const Video = mongoose.model<VideoDocument>('Video', videoSchema) 
+// Create and export the model
+const Video = mongoose.model<VideoDocument>('Video', videoSchema)
+export { Video }
+export default Video 

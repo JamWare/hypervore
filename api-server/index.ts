@@ -9,7 +9,6 @@ import { connectDB, isConnected } from './db/connection.js';
 import routes from './routes/index.js';
 import { errorHandler, notFound } from './utils/errorHandler.js';
 import { initializeCronJobs } from './cron/index.js';
-// import videosRoutes from './routes/videos.routes.js'; // Removed unused import
 // import interactionsRoutes from './routes/interactions.routes.js'; // Removed unused import
 import type http from 'http';
 
@@ -35,11 +34,14 @@ let runningServerInstance: http.Server | null = null;
 
 const startServer = async (testPort?: number) => {
   try {
-    // Only connect if we're not already connected
-    if (!isConnected()) {
+    // Only connect to the real DB when not in test environment
+    if (process.env.NODE_ENV !== 'test' && !isConnected()) {
       await connectDB();
     }
-    initializeCronJobs();
+    // Initialize cron jobs only outside of test environment
+    if (process.env.NODE_ENV !== 'test') {
+      initializeCronJobs();
+    }
 
     const port = testPort || process.env.API_PORT || 3001;
     runningServerInstance = app.listen(port, () => {
@@ -105,8 +107,8 @@ app.get('/', (req: Request, res: Response) => {
   });
 });
 
-// API routes
-app.use('/', routes);
+// Mount all API routes (including GET /api/videos/:id via videos router)
+app.use('/api', routes);
 
 // API health check
 // Health check is now handled by the main router mounted at '/'

@@ -6,7 +6,7 @@ import mongoose from 'mongoose';
 import type { Query, HydratedDocument } from 'mongoose';
 
 // Mocks
-vi.mock('../../../models/Video.js');
+// vi.mock('../../../models/Video.js');
 
 // Define mock data
 const mockVideos = [

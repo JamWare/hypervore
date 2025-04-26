@@ -43,14 +43,22 @@ export const videosController = {
       const mappedVideos = videos.map((video: VideoDocument) => ({
         _id: video._id?.toString() || '',
         title: video.title,
-        views: video.views,
+        description: video.description,
+        views: video.viewCount,
+        likes: video.likeCount,
         publishedAt: video.publishedAt,
         createdAt: video.createdAt,
+        updatedAt: video.updatedAt,
         source: video.source,
         sourceId: video.sourceId,
+        channelId: video.channelId,
         channelTitle: video.channelTitle,
-        thumbnail: video.thumbnail,
+        thumbnails: video.thumbnails,
+        videoUrl: video.videoUrl,
+        embeddable: video.embeddable,
         duration: video.duration,
+        commentCount: video.commentCount,
+        categories: video.categories
       }));
 
       res.json({
@@ -92,14 +100,22 @@ export const videosController = {
       const mappedVideo = {
         _id: video._id?.toString() || '',
         title: video.title,
-        views: video.views,
+        description: video.description,
+        views: video.viewCount,
+        likes: video.likeCount,
         publishedAt: video.publishedAt,
         createdAt: video.createdAt,
+        updatedAt: video.updatedAt,
         source: video.source,
         sourceId: video.sourceId,
+        channelId: video.channelId,
         channelTitle: video.channelTitle,
-        thumbnail: video.thumbnail,
+        thumbnails: video.thumbnails,
+        videoUrl: video.videoUrl,
+        embeddable: video.embeddable,
         duration: video.duration,
+        commentCount: video.commentCount,
+        categories: video.categories
       };
 
       res.json({ 
