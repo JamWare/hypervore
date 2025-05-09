@@ -1,4 +1,4 @@
-import UserInteraction, { type UserInteractionDocument } from '../models/UserInteraction.js';
+import UserInteraction, { type IUserInteraction } from '../models/UserInteraction.js';
 import type { FilterQuery } from 'mongoose';
 
 export class UserInteractionRepository {
@@ -15,7 +15,7 @@ export class UserInteractionRepository {
     action: 'like' | 'dislike' | 'skip' | 'view',
     userId?: string,
     ipAddress?: string
-  ): Promise<UserInteractionDocument> {
+  ): Promise<IUserInteraction> {
     // Create interaction data
     const interactionData = {
       videoId,
@@ -28,7 +28,7 @@ export class UserInteractionRepository {
     // This means removing any existing like/dislike before adding a new one
     if (action === 'like' || action === 'dislike') {
       // Create a filter to find existing contradictory interactions
-      const filter: FilterQuery<UserInteractionDocument> = {
+      const filter: FilterQuery<IUserInteraction> = {
         videoId,
         action: { $in: ['like', 'dislike'] },
       };
@@ -116,9 +116,8 @@ export class UserInteractionRepository {
 
     // Populate result from interactions
     interactions.forEach((interaction) => {
-      if (interaction.action === 'like') result.liked = true;
-      else if (interaction.action === 'dislike') result.disliked = true;
-      else if (interaction.action === 'view') result.viewed = true;
+      if (interaction.interactionType === 'like') result.liked = true;
+      else if (interaction.interactionType === 'dislike') result.disliked = true;
     });
 
     return result;
@@ -140,7 +139,7 @@ export class UserInteractionRepository {
    * @param limit - Maximum number of interactions to return
    * @returns Array of interaction documents
    */
-  async findUserLikedVideos(userId: string, limit = 20): Promise<UserInteractionDocument[]> {
+  async findUserLikedVideos(userId: string, limit = 20): Promise<IUserInteraction[]> {
     return UserInteraction.find({
       userId,
       action: 'like',
@@ -156,7 +155,7 @@ export class UserInteractionRepository {
    * @param limit - Maximum number of interactions to return
    * @returns Array of interaction documents
    */
-  async findUsersWhoLikedVideo(videoId: string, limit = 20): Promise<UserInteractionDocument[]> {
+  async findUsersWhoLikedVideo(videoId: string, limit = 20): Promise<IUserInteraction[]> {
     return UserInteraction.find({
       videoId,
       action: 'like',

@@ -44,6 +44,22 @@ const videoSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    formattedDuration: {
+      type: String,
+      default: '',
+    },
+    formattedViewCount: {
+      type: String,
+      default: '',
+    },
+    formattedLikeCount: {
+      type: String,
+      default: '',
+    },
+    formattedCommentCount: {
+      type: String,
+      default: '',
+    },
     viewCount: {
       type: Number,
       default: 0,

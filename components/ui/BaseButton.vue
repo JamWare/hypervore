@@ -26,6 +26,10 @@ interface Props {
   disabled?: boolean
 }
 
+const _emit = defineEmits<{
+  (e: 'click', event: MouseEvent): void
+}>()
+
 const props = withDefaults(defineProps<Props>(), {
   variant: 'primary',
   size: 'md',

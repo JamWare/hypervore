@@ -15,6 +15,7 @@
 import { onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 import VideoSwiper from './VideoSwiper.vue'
+import type { Video } from '~/types'
 
 const { videos, isLoading, hasMore, fetchVideos, recordInteraction } = useApi()
 

@@ -80,9 +80,9 @@ router.post('/:videoId', async (req: Request, res: Response, next: NextFunction)
       success: true,
       message: `${action} recorded successfully`,
       interaction: {
-        id: interaction.id,
         videoId: interaction.videoId,
-        action: interaction.action,
+        interactionType: interaction.interactionType,
+        sessionId: interaction.sessionId,
         createdAt: interaction.createdAt,
       },
     });
@@ -170,12 +170,18 @@ router.get('/:videoId/user', async (req: Request, res: Response, next: NextFunct
 });
 
 // POST /api/interactions - Record a new interaction (like/dislike)
-router.post('/', interactionsController.recordInteraction);
+router.post('/', async (req: Request<Record<string, never>, unknown, { videoId: string; interactionType: 'like' | 'dislike' }>, res: Response) => {
+  await interactionsController.recordInteraction(req, res);
+});
 
 // GET /api/interactions - Get interaction history for the current session
-router.get('/', interactionsController.getUserInteractions);
+router.get('/', async (req: Request, res: Response) => {
+  await interactionsController.getUserInteractions(req, res);
+});
 
 // GET /api/interactions/stats - Get aggregated interaction statistics
-router.get('/stats', interactionsController.getInteractionStats);
+router.get('/stats', async (req: Request, res: Response) => {
+  await interactionsController.getInteractionStats(req, res);
+});
 
 export default router; 

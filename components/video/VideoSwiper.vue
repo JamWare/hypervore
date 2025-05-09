@@ -17,9 +17,9 @@
       :grab-cursor="true"
       :resistance="false"
       :threshold="5"
+      class="h-full"
       @swiper="onSwiper"
       @slide-change="onSlideChange"
-      class="h-full"
     >
       <!-- Only render valid video objects -->
       <SwiperSlide 
@@ -31,12 +31,12 @@
         <VideoCard 
           :video="video"
           :is-being-dragged="isDragging"
-          @like="handleLike(video)"
-          @dislike="handleDislike(video)"
           :style="{
             transform: `scale(${1 - Math.abs(swipeProgress) * 0.1})`,
             opacity: 1 - Math.abs(swipeProgress) * 0.5
           }"
+          @like="handleLike(video)"
+          @dislike="handleDislike(video)"
         />
       </SwiperSlide>
 
@@ -89,7 +89,7 @@
       v-if="isLoading"
       class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-75"
     >
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"/>
     </div>
   </div>
 </template>
