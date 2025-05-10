@@ -202,12 +202,12 @@ export const videosController = {
           views: 15000,
           publishedAt: new Date("2024-03-01"),
           channelTitle: "Nature Channel",
-          channelThumbnail: "https://picsum.photos/seed/nature/50/50",
+          channelThumbnail: "https://picsum.photos/seed/sunset/50/50",
           source: "youtube",
           sourceId: "sample1",
           videoUrl: "https://www.youtube.com/watch?v=sample1", // Added videoUrl
           channelId: "channel1", // Added channelId
-          categories: ["Nature", "Travel"], // Added categories
+          categories: ["Film & Animation"], // Added categories
         },
         {
           title: "City Life in Tokyo",
@@ -221,7 +221,7 @@ export const videosController = {
           sourceId: "sample2",
           videoUrl: "https://www.youtube.com/watch?v=sample2", // Added videoUrl
           channelId: "channel2", // Added channelId
-          categories: ["Travel", "Cities"], // Added categories
+          categories: ["Travel & Events"], // Added categories
         },
         {
           title: "Cooking Perfect Pasta",
@@ -235,7 +235,7 @@ export const videosController = {
           sourceId: "sample3",
           videoUrl: "https://www.youtube.com/watch?v=sample3", // Added videoUrl
           channelId: "channel3", // Added channelId
-          categories: ["Food", "Cooking"], // Added categories
+          categories: ["Howto & Style"], // Added categories
         },
         {
           title: "Mountain Climbing Adventure",
@@ -249,7 +249,7 @@ export const videosController = {
           sourceId: "sample4",
           videoUrl: "https://www.youtube.com/watch?v=sample4", // Added videoUrl
           channelId: "channel4", // Added channelId
-          categories: ["Adventure", "Nature"], // Added categories
+          categories: ["Sports"], // Added categories
         },
         {
           title: "Urban Street Art",
@@ -263,7 +263,7 @@ export const videosController = {
           sourceId: "sample5",
           videoUrl: "https://www.youtube.com/watch?v=sample5", // Added videoUrl
           channelId: "channel5", // Added channelId
-          categories: ["Art", "Cities"], // Added categories
+          categories: ["Art"], // Added categories
         },
       ];
 

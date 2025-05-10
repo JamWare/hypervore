@@ -69,13 +69,19 @@ const { fetchVideos, recordInteraction } = videoStore;
 const selectedCategory = ref("All");
 // Hardcoded categories to match sample data for testing
 const categories = ref([
-  "Nature",
-  "Travel",
-  "Cities",
-  "Food",
-  "Cooking",
-  "Adventure",
-  "Art",
+  "Film & Animation",
+  "Autos & Vehicles",
+  "Music",
+  "Pets & Animals",
+  "Sports",
+  "Travel & Events",
+  "Gaming",
+  "Comedy",
+  "Entertainment",
+  "News & Politics",
+  "Howto & Style",
+  "Education",
+  "Science & Technology",
 ]);
 
 // Fetch initial videos when the component mounts
