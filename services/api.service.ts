@@ -1,114 +1,118 @@
-import axios from 'axios'
-import type { Video } from '~/types'
+import axios from "axios";
+import type { Video } from "~/types";
 
 // Define API response types
 interface APIVideoResponse {
-  _id: string
-  id?: string
-  title: string
-  thumbnail: string
-  duration: number
-  views: number
-  publishedAt: string
-  channelTitle: string
-  channelThumbnail: string
+  _id: string;
+  id?: string;
+  title: string;
+  thumbnail: string;
+  duration: number;
+  views: number;
+  publishedAt: string;
+  channelTitle: string;
+  channelThumbnail: string;
 }
 
 interface PaginatedResponse {
-  success: boolean
-  videos: APIVideoResponse[]
+  success: boolean;
+  videos: APIVideoResponse[];
   pagination: {
-    page: number
-    limit: number
-    total: number
-    totalPages: number
-  }
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 interface APIResponse<T = unknown> {
-  success: boolean
-  data?: T
-  message?: string
-  error?: string
+  success: boolean;
+  data?: T;
+  message?: string;
+  error?: string;
 }
 
 // Create Axios instance with the API base URL
 const apiClient = axios.create({
-  baseURL: '/api',
+  baseURL: "http://localhost:3001/api",
   headers: {
-    'Content-Type': 'application/json',
-  }
-})
+    "Content-Type": "application/json",
+  },
+});
 
 // Helper function to transform an API video to frontend Video type
 const transformVideo = (item: APIVideoResponse): Video => ({
-  id: item._id || item.id || '',
-  title: item.title || '',
-  thumbnail: item.thumbnail || '/images/placeholder.jpg',
-  duration: typeof item.duration === 'number' ? item.duration : 0,
-  views: typeof item.views === 'number' ? item.views : 0,
+  id: item._id || item.id || "",
+  title: item.title || "",
+  thumbnail: item.thumbnail || "/images/placeholder.jpg",
+  duration: typeof item.duration === "number" ? item.duration : 0,
+  views: typeof item.views === "number" ? item.views : 0,
   publishedAt: item.publishedAt || new Date().toISOString(),
-  channelTitle: item.channelTitle || '',
-  channelThumbnail: item.channelThumbnail || '/images/channel-placeholder.jpg'
-})
+  channelTitle: item.channelTitle || "",
+  channelThumbnail: item.channelThumbnail || "/images/channel-placeholder.jpg",
+});
 
 // Helper function to format the API response with proper types
-const formatResponse = (response: { data: PaginatedResponse | APIVideoResponse[] }) => {
+const formatResponse = (response: {
+  data: PaginatedResponse | APIVideoResponse[];
+}) => {
   try {
     // Handle paginated response
-    if ('success' in response.data && 'videos' in response.data) {
-      const paginatedResponse = response.data as PaginatedResponse
+    if ("success" in response.data && "videos" in response.data) {
+      const paginatedResponse = response.data as PaginatedResponse;
       return {
         data: paginatedResponse.videos.map(transformVideo),
-        pagination: paginatedResponse.pagination
-      }
+        pagination: paginatedResponse.pagination,
+      };
     }
-    
+
     // Handle array response
     if (Array.isArray(response.data)) {
       return {
         data: response.data.map(transformVideo),
-        pagination: null
-      }
+        pagination: null,
+      };
     }
-    
+
     // Handle unexpected response format
-    console.warn('Unexpected API response format:', response)
-    return { data: [], pagination: null }
+    console.warn("Unexpected API response format:", response);
+    return { data: [], pagination: null };
   } catch (error) {
-    console.error('Error formatting response:', error)
-    return { data: [], pagination: null }
+    console.error("Error formatting response:", error);
+    return { data: [], pagination: null };
   }
-}
+};
 
 export const apiService = {
   // Get videos with pagination
   getTopVideos: async (page = 1, limit = 10) => {
     try {
-      const response = await apiClient.get<PaginatedResponse>('/videos', { 
-        params: { page, limit }
-      })
-      return formatResponse(response)
+      const response = await apiClient.get<PaginatedResponse>("/videos", {
+        params: { page, limit },
+      });
+      return formatResponse(response);
     } catch (error) {
-      console.error('API error fetching videos:', error)
-      return { data: [], pagination: null }
+      console.error("API error fetching videos:", error);
+      return { data: [], pagination: null };
     }
   },
 
   // Record user interaction (like/dislike)
-  recordInteraction: async (videoId: string, action: 'like' | 'dislike') => {
+  recordInteraction: async (videoId: string, action: "like" | "dislike") => {
     try {
-      const response = await apiClient.post<APIResponse>('/interactions', { 
-        videoId, 
-        action 
-      })
+      const response = await apiClient.post<APIResponse>("/interactions", {
+        videoId,
+        action,
+      });
       if (!response.data.success) {
-        throw new Error(response.data.message || 'Failed to record interaction')
+        throw new Error(
+          response.data.message || "Failed to record interaction"
+        );
       }
-      return response.data
+      return response.data;
     } catch (error) {
-      console.error(`API error recording ${action}:`, error)
-      throw error
+      console.error(`API error recording ${action}:`, error);
+      throw error;
     }
-  }
-}
+  },
+};
