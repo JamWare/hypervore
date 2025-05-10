@@ -25,6 +25,7 @@ interface VideoQuery {
   source?: string;
   sortBy?: "views" | "likes" | "createdAt" | "publishedAt";
   order?: "asc" | "desc";
+  category?: string; // Add category filter
 }
 
 export const videosController = {
@@ -41,6 +42,12 @@ export const videosController = {
       if (req.query.source) {
         filter.source = req.query.source;
       }
+      // Add category filter
+      console.log("Received category query:", req.query.category); // Log received category
+      if (req.query.category && req.query.category !== "All") {
+        filter.categories = { $in: [req.query.category] };
+      }
+      console.log("Applied filter:", JSON.stringify(filter)); // Log applied filter
 
       // Map the sortBy field to the correct DB field names
       let sortField = req.query.sortBy || "viewCount";
@@ -57,6 +64,7 @@ export const videosController = {
           .lean(),
         Video.countDocuments(filter),
       ]);
+      console.log(`Found ${videos.length} videos with filter.`); // Log number of videos found
 
       // Map the field names from DB to response
       const mappedVideos = videos.map((video: VideoDocument) => {
@@ -197,6 +205,9 @@ export const videosController = {
           channelThumbnail: "https://picsum.photos/seed/nature/50/50",
           source: "youtube",
           sourceId: "sample1",
+          videoUrl: "https://www.youtube.com/watch?v=sample1", // Added videoUrl
+          channelId: "channel1", // Added channelId
+          categories: ["Nature", "Travel"], // Added categories
         },
         {
           title: "City Life in Tokyo",
@@ -208,6 +219,9 @@ export const videosController = {
           channelThumbnail: "https://picsum.photos/seed/travel/50/50",
           source: "youtube",
           sourceId: "sample2",
+          videoUrl: "https://www.youtube.com/watch?v=sample2", // Added videoUrl
+          channelId: "channel2", // Added channelId
+          categories: ["Travel", "Cities"], // Added categories
         },
         {
           title: "Cooking Perfect Pasta",
@@ -219,6 +233,9 @@ export const videosController = {
           channelThumbnail: "https://picsum.photos/seed/food/50/50",
           source: "youtube",
           sourceId: "sample3",
+          videoUrl: "https://www.youtube.com/watch?v=sample3", // Added videoUrl
+          channelId: "channel3", // Added channelId
+          categories: ["Food", "Cooking"], // Added categories
         },
         {
           title: "Mountain Climbing Adventure",
@@ -230,6 +247,9 @@ export const videosController = {
           channelThumbnail: "https://picsum.photos/seed/adventure/50/50",
           source: "youtube",
           sourceId: "sample4",
+          videoUrl: "https://www.youtube.com/watch?v=sample4", // Added videoUrl
+          channelId: "channel4", // Added channelId
+          categories: ["Adventure", "Nature"], // Added categories
         },
         {
           title: "Urban Street Art",
@@ -241,6 +261,9 @@ export const videosController = {
           channelThumbnail: "https://picsum.photos/seed/art/50/50",
           source: "youtube",
           sourceId: "sample5",
+          videoUrl: "https://www.youtube.com/watch?v=sample5", // Added videoUrl
+          channelId: "channel5", // Added channelId
+          categories: ["Art", "Cities"], // Added categories
         },
       ];
 

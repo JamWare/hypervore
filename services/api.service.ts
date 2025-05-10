@@ -84,12 +84,23 @@ const formatResponse = (response: {
   }
 };
 
+// Define interface for getTopVideos parameters
+interface GetTopVideosParams {
+  page?: number;
+  limit?: number;
+  category?: string;
+}
+
 export const apiService = {
-  // Get videos with pagination
-  getTopVideos: async (page = 1, limit = 10) => {
+  // Get videos with pagination and optional category filter
+  getTopVideos: async (page = 1, limit = 10, category?: string) => {
     try {
+      const params: GetTopVideosParams = { page, limit };
+      if (category && category !== "All") {
+        params.category = category;
+      }
       const response = await apiClient.get<PaginatedResponse>("/videos", {
-        params: { page, limit },
+        params,
       });
       return formatResponse(response);
     } catch (error) {
