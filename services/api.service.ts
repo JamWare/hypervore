@@ -3,10 +3,11 @@ import type { Video } from "~/types";
 
 // Define API response types
 interface APIVideoResponse {
-  _id: string;
-  id?: string;
+  _id: string; // MongoDB ID
+  youtubeId: string; // YouTube's actual video ID
+  // id?: string; // This can be removed if youtubeId is the definitive one from API
   title: string;
-  thumbnail: string;
+  thumbnail: string; // Should now be a string URL from backend
   duration: number;
   views: number;
   publishedAt: string;
@@ -42,10 +43,10 @@ const apiClient = axios.create({
 
 // Helper function to transform an API video to frontend Video type
 const transformVideo = (item: APIVideoResponse): Video => ({
-  id: item._id || item.id || "",
+  id: item.youtubeId || "", // Use youtubeId as the primary ID for the frontend Video object
   title: item.title || "",
-  thumbnail: item.thumbnail || "/images/placeholder.jpg",
-  duration: typeof item.duration === "number" ? item.duration : 0,
+  thumbnail: item.thumbnail || "/images/placeholder.jpg", // Backend now sends a string URL
+  duration: typeof item.duration === "number" ? item.duration : 0, // Backend now sends a number
   views: typeof item.views === "number" ? item.views : 0,
   publishedAt: item.publishedAt || new Date().toISOString(),
   channelTitle: item.channelTitle || "",
