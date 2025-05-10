@@ -1,64 +1,67 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
-import request from 'supertest';
-import { app, startServer } from '../../index.js'; // Remove getServerInstance
-import mongoose from 'mongoose';
-import Video from '../../models/Video.js';
-import UserInteraction from '../../models/UserInteraction.js';
-import type { IUserInteraction } from '../../models/UserInteraction.js'; // Import type separately
-import type http from 'http';
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
+import request from "supertest";
+import { app, startServer } from "../../index.js"; // Remove getServerInstance
+import mongoose from "mongoose";
+import Video from "../../models/Video.js";
+import UserInteraction from "../../models/UserInteraction.js";
+import type { IUserInteraction } from "../../models/UserInteraction.js"; // Import type separately
+import type http from "http";
 
 const api = request(app);
-const mockSessionId = 'integration-test-session-123';
+const mockSessionId = "integration-test-session-123";
 const testVideoId: mongoose.Types.ObjectId = new mongoose.Types.ObjectId(); // Use const
 let server: http.Server;
 
-describe('/api/interactions Integration Tests', () => {
-
+describe("/api/interactions Integration Tests", () => {
   beforeAll(async () => {
     const startedServer = await startServer();
-    if (!startedServer) throw new Error('Server failed to start');
+    if (!startedServer) throw new Error("Server failed to start");
     server = startedServer; // Assign the non-null server
 
     // Create a test video with all required fields
     const video = await Video.create({
       _id: testVideoId,
-      title: 'Integration Test Video',
-      description: 'A video for testing interactions',
-      source: 'youtube',
-      sourceId: 'int-test-123',
+      title: "Integration Test Video",
+      description: "A video for testing interactions",
+      source: "youtube",
+      sourceId: "int-test-123",
       publishedAt: new Date(),
       viewCount: 100,
       likeCount: 10,
-      channelId: 'test-channel-id',
-      channelTitle: 'Test Channel',
-      videoUrl: 'https://youtube.com/watch?v=int-test-123'
+      channelId: "test-channel-id",
+      channelTitle: "Test Channel",
+      videoUrl: "https://youtube.com/watch?v=int-test-123",
     });
-    
-    if (!video) throw new Error('Failed to create test video');
+
+    if (!video) throw new Error("Failed to create test video");
   });
 
   afterAll(async () => {
     // Clean up test video and interactions (in correct order)
     await UserInteraction.deleteMany({ sessionId: mockSessionId });
-    await UserInteraction.deleteMany({ sessionId: mockSessionId + '-ratelimit-test' }); // Clean up rate limit test interactions
+    await UserInteraction.deleteMany({
+      sessionId: mockSessionId + "-ratelimit-test",
+    }); // Clean up rate limit test interactions
     await Video.findByIdAndDelete(testVideoId);
-    
+
     // Close server properly
     await new Promise<void>((resolve, reject) => {
-        if (server) {
-            server.close((err) => {
-                if (err) {
-                    console.error('Error closing server:', err);
-                    return reject(err);
-                }
-                console.log('Test server closed successfully.');
-                resolve();
-            });
-        } else {
-            resolve(); // Resolve if server wasn't started
-        }
+      if (server) {
+        server.close((err) => {
+          if (err) {
+            console.error("Error closing server:", err);
+            return reject(err);
+          }
+          console.log("Test server closed successfully.");
+          resolve();
+        });
+      } else {
+        resolve(); // Resolve if server wasn't started
+      }
     });
-    console.log('Test cleanup completed');
+    // Add a small delay to ensure the port is released
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    console.log("Test cleanup completed");
   });
 
   beforeEach(async () => {
@@ -66,221 +69,269 @@ describe('/api/interactions Integration Tests', () => {
     await UserInteraction.deleteMany({ sessionId: mockSessionId });
   });
 
-  describe('POST /api/interactions', () => {
-    it('should record a new interaction (like) successfully', async () => {
+  describe("POST /api/interactions", () => {
+    it("should record a new interaction (like) successfully", async () => {
       const payload = {
         videoId: testVideoId?.toString(),
-        interactionType: 'like'
+        interactionType: "like",
       };
 
       const res = await api
-        .post('/api/interactions')
-        .set('x-session-id', mockSessionId)
+        .post("/api/interactions")
+        .set("x-session-id", mockSessionId)
         .send(payload)
         .expect(200);
 
       expect(res.body.data).toMatchObject({
         sessionId: mockSessionId,
         videoId: testVideoId?.toString(),
-        interactionType: 'like'
+        interactionType: "like",
       });
 
       // Verify in DB
       const interactionInDb = await UserInteraction.findById(res.body.data._id);
       expect(interactionInDb).not.toBeNull();
-      expect(interactionInDb?.interactionType).toBe('like');
+      expect(interactionInDb?.interactionType).toBe("like");
     });
 
-    it('should update an existing interaction (like to dislike) successfully', async () => {
+    it("should update an existing interaction (like to dislike) successfully", async () => {
       // Verify test video exists
       const testVideo = await Video.findById(testVideoId);
       if (!testVideo) {
-        throw new Error('Test video not found - test setup failed');
+        throw new Error("Test video not found - test setup failed");
       }
 
       // 1. Create initial 'like' interaction
       await UserInteraction.create({
         videoId: testVideoId,
         sessionId: mockSessionId,
-        interactionType: 'like'
+        interactionType: "like",
       });
 
       // 2. Send request to update to 'dislike'
       const payload = {
         videoId: testVideoId?.toString(),
-        interactionType: 'dislike'
+        interactionType: "dislike",
       };
 
       const res = await api
-        .post('/api/interactions')
-        .set('x-session-id', mockSessionId)
+        .post("/api/interactions")
+        .set("x-session-id", mockSessionId)
         .send(payload)
         .expect(200);
 
       expect(res.body.data).toMatchObject({
         sessionId: mockSessionId,
         videoId: testVideoId?.toString(),
-        interactionType: 'dislike'
+        interactionType: "dislike",
       });
 
       // Verify in DB
-      const interactionsInDb = await UserInteraction.find({ sessionId: mockSessionId, videoId: testVideoId });
+      const interactionsInDb = await UserInteraction.find({
+        sessionId: mockSessionId,
+        videoId: testVideoId,
+      });
       expect(interactionsInDb).toHaveLength(1);
-      expect(interactionsInDb[0].interactionType).toBe('dislike');
+      expect(interactionsInDb[0].interactionType).toBe("dislike");
     });
 
-    it('should return 400 if session ID is missing', async () => {
+    it("should return 400 if session ID is missing", async () => {
       const payload = {
         videoId: testVideoId?.toString(),
-        interactionType: 'like'
+        interactionType: "like",
       };
 
-      const res = await api
-        .post('/api/interactions')
-        .send(payload)
-        .expect(400);
+      const res = await api.post("/api/interactions").send(payload).expect(400);
 
-      expect(res.body.error).toBe('Session ID is required');
+      expect(res.body.error).toBe("Session ID is required");
     });
 
-    it('should return 400 if videoId is invalid', async () => {
+    it("should return 400 if videoId is invalid", async () => {
       const payload = {
-        videoId: 'invalid-id',
-        interactionType: 'like'
+        videoId: "invalid-id",
+        interactionType: "like",
       };
 
       const res = await api
-        .post('/api/interactions')
-        .set('x-session-id', mockSessionId)
+        .post("/api/interactions")
+        .set("x-session-id", mockSessionId)
         .send(payload)
         .expect(400);
 
-      expect(res.body.error).toBe('Invalid video ID');
+      expect(res.body.error).toBe("Invalid video ID");
     });
 
-    it('should return 404 if video does not exist', async () => {
+    it("should return 404 if video does not exist", async () => {
       const nonExistentVideoId = new mongoose.Types.ObjectId();
       const payload = {
         videoId: nonExistentVideoId.toString(),
-        interactionType: 'like'
+        interactionType: "like",
       };
 
       const res = await api
-        .post('/api/interactions')
-        .set('x-session-id', mockSessionId)
+        .post("/api/interactions")
+        .set("x-session-id", mockSessionId)
         .send(payload)
         .expect(404);
 
-      expect(res.body.error).toBe('Video not found');
+      expect(res.body.error).toBe("Video not found");
     });
   });
 
-  describe('GET /api/interactions', () => {
-    it('should return the interaction history for the session', async () => {
+  describe("GET /api/interactions", () => {
+    it("should return the interaction history for the session", async () => {
       // Create some interactions
       await UserInteraction.create([
-        { videoId: testVideoId, sessionId: mockSessionId, interactionType: 'like' },
-        { videoId: new mongoose.Types.ObjectId(), sessionId: mockSessionId, interactionType: 'dislike' }, // Different video
-        { videoId: testVideoId, sessionId: 'other-session', interactionType: 'like' } // Different session
+        {
+          videoId: testVideoId,
+          sessionId: mockSessionId,
+          interactionType: "like",
+        },
+        {
+          videoId: new mongoose.Types.ObjectId(),
+          sessionId: mockSessionId,
+          interactionType: "dislike",
+        }, // Different video
+        {
+          videoId: testVideoId,
+          sessionId: "other-session",
+          interactionType: "like",
+        }, // Different session
       ]);
 
       const res = await api
-        .get('/api/interactions')
-        .set('x-session-id', mockSessionId)
+        .get("/api/interactions")
+        .set("x-session-id", mockSessionId)
         .expect(200);
 
       expect(res.body.data).toBeInstanceOf(Array);
       expect(res.body.data).toHaveLength(2);
       // Check if interactions belong to the correct session
-      res.body.data.forEach((interaction: IUserInteraction & { _id: string }) => {
-        expect(interaction.sessionId).toBe(mockSessionId);
-      });
+      res.body.data.forEach(
+        (interaction: IUserInteraction & { _id: string }) => {
+          expect(interaction.sessionId).toBe(mockSessionId);
+        }
+      );
     });
 
-     it('should return 400 if session ID is missing', async () => {
-      const res = await api
-        .get('/api/interactions')
-        .expect(400);
+    it("should return 400 if session ID is missing", async () => {
+      const res = await api.get("/api/interactions").expect(400);
 
-      expect(res.body.error).toBe('Session ID is required');
+      expect(res.body.error).toBe("Session ID is required");
     });
   });
 
-  describe('GET /api/interactions/stats', () => {
-    it('should return aggregated interaction statistics', async () => {
+  describe("GET /api/interactions/stats", () => {
+    it("should return aggregated interaction statistics", async () => {
       // Create interactions for stats
       await UserInteraction.create([
-        { videoId: testVideoId, sessionId: mockSessionId, interactionType: 'like' },
-        { videoId: new mongoose.Types.ObjectId(), sessionId: mockSessionId, interactionType: 'like' },
-        { videoId: new mongoose.Types.ObjectId(), sessionId: 'other-session-1', interactionType: 'like' },
-        { videoId: new mongoose.Types.ObjectId(), sessionId: 'other-session-2', interactionType: 'dislike' }
+        {
+          videoId: testVideoId,
+          sessionId: mockSessionId,
+          interactionType: "like",
+        },
+        {
+          videoId: new mongoose.Types.ObjectId(),
+          sessionId: mockSessionId,
+          interactionType: "like",
+        },
+        {
+          videoId: new mongoose.Types.ObjectId(),
+          sessionId: "other-session-1",
+          interactionType: "like",
+        },
+        {
+          videoId: new mongoose.Types.ObjectId(),
+          sessionId: "other-session-2",
+          interactionType: "dislike",
+        },
       ]);
 
-      const res = await api
-        .get('/api/interactions/stats')
-        .expect(200);
+      const res = await api.get("/api/interactions/stats").expect(200);
 
       expect(res.body.data).toBeInstanceOf(Array);
       // Exact stats depend on what other tests/data exist, focus on structure
-      expect(res.body.data).toEqual(expect.arrayContaining([
-        expect.objectContaining({ type: 'like', count: expect.any(Number), uniqueUsers: expect.any(Number) }),
-        expect.objectContaining({ type: 'dislike', count: expect.any(Number), uniqueUsers: expect.any(Number) })
-      ]));
+      expect(res.body.data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: "like",
+            count: expect.any(Number),
+            uniqueUsers: expect.any(Number),
+          }),
+          expect.objectContaining({
+            type: "dislike",
+            count: expect.any(Number),
+            uniqueUsers: expect.any(Number),
+          }),
+        ])
+      );
     });
   });
 
   // Add a new describe block for Rate Limiting tests
-  describe('POST /api/interactions - Rate Limiting', () => {
+  describe("POST /api/interactions - Rate Limiting", () => {
     const rateLimitPayload = {
       videoId: testVideoId?.toString(),
-      interactionType: 'like' as 'like' | 'dislike'
+      interactionType: "like" as "like" | "dislike",
     };
     const limit = 100; // Match the limit set in interactions.routes.ts
     // Use unique session IDs for rate limit tests to prevent interference
-    const allowSessionId = mockSessionId + '-allow-test';
-    const blockSessionId = mockSessionId + '-block-test'; // Renamed for clarity
+    const allowSessionId = mockSessionId + "-allow-test";
+    const blockSessionId = mockSessionId + "-block-test"; // Renamed for clarity
 
     // Clean up interactions for these specific session IDs before each rate limit test
     beforeEach(async () => {
-        await UserInteraction.deleteMany({ sessionId: { $in: [allowSessionId, blockSessionId] } });
+      await UserInteraction.deleteMany({
+        sessionId: { $in: [allowSessionId, blockSessionId] },
+      });
     });
 
     it(`should allow requests below the limit (e.g., 5 requests)`, async () => {
       for (let i = 0; i < 5; i++) {
         const res = await api
-          .post('/api/interactions')
-          .set('x-session-id', allowSessionId) // Use unique session ID
-          .send({ ...rateLimitPayload, interactionType: i % 2 === 0 ? 'like' : 'dislike' })
+          .post("/api/interactions")
+          .set("x-session-id", allowSessionId) // Use unique session ID
+          .send({
+            ...rateLimitPayload,
+            interactionType: i % 2 === 0 ? "like" : "dislike",
+          })
           .expect(200);
         // Check rate limit headers (use lowercase legacy names)
-        expect(res.headers['x-ratelimit-limit']).toBe(limit.toString());
-        expect(res.headers['x-ratelimit-remaining']).toBe((limit - 1 - i).toString());
-        expect(res.headers['x-ratelimit-reset']).toBeDefined();
+        expect(res.headers["x-ratelimit-limit"]).toBe(limit.toString());
+        expect(res.headers["x-ratelimit-remaining"]).toBe(
+          (limit - 1 - i).toString()
+        );
+        expect(res.headers["x-ratelimit-reset"]).toBeDefined();
       }
     });
 
-    it(`should block requests exceeding the limit (e.g., ${limit + 1} requests)`, async () => {
+    it(`should block requests exceeding the limit (e.g., ${
+      limit + 1
+    } requests)`, async () => {
       // Hit the endpoint 'limit' times first to reach the limit
       for (let i = 0; i < limit; i++) {
-         await api
-          .post('/api/interactions')
-          .set('x-session-id', blockSessionId) // Use unique session ID
-          .send({ ...rateLimitPayload, interactionType: i % 2 === 0 ? 'like' : 'dislike' })
+        await api
+          .post("/api/interactions")
+          .set("x-session-id", blockSessionId) // Use unique session ID
+          .send({
+            ...rateLimitPayload,
+            interactionType: i % 2 === 0 ? "like" : "dislike",
+          })
           .expect(200); // Expect 200 for allowed requests
       }
 
       // The (limit + 1)th request should be blocked
       const res = await api
-        .post('/api/interactions')
-        .set('x-session-id', blockSessionId) // Same unique session ID
+        .post("/api/interactions")
+        .set("x-session-id", blockSessionId) // Same unique session ID
         .send(rateLimitPayload)
         .expect(429); // Expect 429 Too Many Requests
 
-      expect(res.text).toContain('Too many requests from this session');
+      expect(res.text).toContain("Too many requests from this session");
       // Check rate limit headers (use lowercase legacy names)
-      expect(res.headers['x-ratelimit-limit']).toBe(limit.toString());
-      expect(res.headers['x-ratelimit-remaining']).toBe('0'); // Should be 0 after hitting the limit
-      expect(res.headers['retry-after']).toBeDefined(); // Should suggest when to retry
+      expect(res.headers["x-ratelimit-limit"]).toBe(limit.toString());
+      expect(res.headers["x-ratelimit-remaining"]).toBe("0"); // Should be 0 after hitting the limit
+      expect(res.headers["retry-after"]).toBeDefined(); // Should suggest when to retry
     }, 20000); // Increase timeout for this test as it makes many requests
   });
-}); 
+});

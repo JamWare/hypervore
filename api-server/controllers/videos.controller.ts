@@ -4,10 +4,10 @@ import type { FilterQuery } from "mongoose";
 import mongoose from "mongoose";
 
 // Helper function to parse ISO 8601 duration strings to seconds
-function parseISO8601Duration(
-  durationString: string | undefined | null
+function _parseISO8601Duration(
+  durationString: string | undefined | null | number
 ): number {
-  if (!durationString) return 0;
+  if (typeof durationString !== "string" || !durationString) return 0;
   // Regex to capture H, M, S components from ISO 8601 duration (e.g., PT1H2M3S)
   const match = durationString.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
   if (!match) return 0;
@@ -78,7 +78,7 @@ export const videosController = {
           thumbnail: thumb.high || thumb.medium || thumb.default || "", // Provide a single thumbnail URL
           videoUrl: video.videoUrl,
           embeddable: video.embeddable,
-          duration: parseISO8601Duration(video.duration), // Convert ISO string to seconds
+          duration: video.duration as number, // Use duration directly as it's expected to be a number
           commentCount: video.commentCount,
           categories: video.categories,
         };
@@ -139,7 +139,7 @@ export const videosController = {
         thumbnail: thumb.high || thumb.medium || thumb.default || "",
         videoUrl: video.videoUrl,
         embeddable: video.embeddable,
-        duration: parseISO8601Duration(video.duration),
+        duration: video.duration as number, // Use duration directly as it's expected to be a number
         commentCount: video.commentCount,
         categories: video.categories,
       };
@@ -254,19 +254,15 @@ export const videosController = {
     } catch (error: unknown) {
       console.error("Error adding sample videos:", error);
       if (error instanceof Error) {
-        res
-          .status(500)
-          .json({
-            error: "Failed to add sample videos",
-            details: error.message,
-          });
+        res.status(500).json({
+          error: "Failed to add sample videos",
+          details: error.message,
+        });
       } else {
-        res
-          .status(500)
-          .json({
-            error: "Failed to add sample videos",
-            details: "Unknown error occurred",
-          });
+        res.status(500).json({
+          error: "Failed to add sample videos",
+          details: "Unknown error occurred",
+        });
       }
     }
   },

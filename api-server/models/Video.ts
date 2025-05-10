@@ -1,4 +1,4 @@
-import mongoose from 'mongoose'
+import mongoose from "mongoose";
 
 // Define the schema with all fields required by the tests
 const videoSchema = new mongoose.Schema(
@@ -9,7 +9,7 @@ const videoSchema = new mongoose.Schema(
     },
     source: {
       type: String,
-      enum: ['youtube', 'instagram', 'tiktok'],
+      enum: ["youtube", "instagram", "tiktok"],
       required: true,
     },
     title: {
@@ -41,24 +41,24 @@ const videoSchema = new mongoose.Schema(
       required: true,
     },
     duration: {
-      type: String,
-      default: '',
+      type: Number,
+      default: 0,
     },
     formattedDuration: {
       type: String,
-      default: '',
+      default: "",
     },
     formattedViewCount: {
       type: String,
-      default: '',
+      default: "",
     },
     formattedLikeCount: {
       type: String,
-      default: '',
+      default: "",
     },
     formattedCommentCount: {
       type: String,
-      default: '',
+      default: "",
     },
     viewCount: {
       type: Number,
@@ -88,31 +88,34 @@ const videoSchema = new mongoose.Schema(
   {
     timestamps: true,
   }
-)
+);
 
 // Enforce uniqueness of source and sourceId at application level
-videoSchema.pre('save', async function () {
+videoSchema.pre("save", async function () {
   if (this.isNew) {
     const model = this.constructor as mongoose.Model<VideoDocument>;
-    const existing = await model.findOne({
-      source: this.source,
-      sourceId: this.sourceId,
-    }).exec();
+    const existing = await model
+      .findOne({
+        source: this.source,
+        sourceId: this.sourceId,
+      })
+      .exec();
     if (existing) {
-      throw new Error('duplicate key error');
+      throw new Error("duplicate key error");
     }
   }
 });
 
 // Add indexes for query performance
-videoSchema.index({ publishedAt: -1 })
-videoSchema.index({ viewCount: -1 })
-videoSchema.index({ source: 1, sourceId: 1 }, { unique: true })
+videoSchema.index({ publishedAt: -1 });
+videoSchema.index({ viewCount: -1 });
+videoSchema.index({ source: 1, sourceId: 1 }, { unique: true });
 
 // Define the document type
-export type VideoDocument = mongoose.InferSchemaType<typeof videoSchema> & mongoose.Document
+export type VideoDocument = mongoose.InferSchemaType<typeof videoSchema> &
+  mongoose.Document;
 
 // Create and export the model
-const Video = mongoose.model<VideoDocument>('Video', videoSchema)
-export { Video }
-export default Video 
+const Video = mongoose.model<VideoDocument>("Video", videoSchema);
+export { Video };
+export default Video;
