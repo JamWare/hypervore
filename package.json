@@ -15,7 +15,9 @@
     "test:youtube": "ts-node api-server/scripts/test-youtube-api.js",
     "test:api": "vitest run --config api-server/vitest.config.ts",
     "test:api:watch": "vitest --config api-server/vitest.config.ts",
-    "test:api:coverage": "vitest run --coverage --config api-server/vitest.config.ts"
+    "test:api:coverage": "vitest run --coverage --config api-server/vitest.config.ts",
+    "remove-sample-videos": "tsx api-server/scripts/remove-sample-videos.js",
+    "add-sample-videos": "tsx api-server/scripts/add-sample-videos.js"
   },
   "dependencies": {
     "@nuxt/eslint": "^1.3.0",
