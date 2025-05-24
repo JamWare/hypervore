@@ -1,40 +1,60 @@
 <!-- Video feed component with infinite scroll -->
 <template>
   <div class="h-full">
-    <VideoSwiper 
+    <VideoSwiper
       :videos="videos"
       :is-loading="isLoading"
-      @like="handleLike"
-      @dislike="handleDislike"
+      :can-go-back="canGoBack"
+      @underhyped="handleUnderhyped"
+      @overhyped="handleOverhyped"
       @load-more="loadMoreVideos"
+      @go-back="handleGoBack"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import { useApi } from '~/composables/useApi'
-import VideoSwiper from './VideoSwiper.vue'
-import type { Video } from '~/types'
+import { onMounted } from "vue";
+import { useVideoStore } from "~/stores/videos";
+import { storeToRefs } from "pinia";
+import VideoSwiper from "./VideoSwiper.vue";
+import type { Video } from "~/types";
 
-const { videos, isLoading, hasMore, fetchVideos, recordInteraction } = useApi()
+// Use the video store
+const videoStore = useVideoStore();
+
+// Get reactive refs from the store
+const { videos, isLoading, hasMore } = storeToRefs(videoStore);
+
+// Get actions from the store
+const { fetchVideos, recordPrediction, addToHistory, goBack, canGoBack } =
+  videoStore;
 
 // Load initial videos
 onMounted(() => {
-  fetchVideos()
-})
+  fetchVideos();
+});
 
-const handleLike = async (video: Video) => {
-  await recordInteraction(video.id, 'like')
-}
+const handleUnderhyped = async (video: Video) => {
+  addToHistory(video);
+  await recordPrediction(video.id, "underhyped");
+};
 
-const handleDislike = async (video: Video) => {
-  await recordInteraction(video.id, 'dislike')
-}
+const handleOverhyped = async (video: Video) => {
+  addToHistory(video);
+  await recordPrediction(video.id, "overhyped");
+};
+
+const handleGoBack = () => {
+  const previousVideo = goBack();
+  if (previousVideo) {
+    console.log("Going back to:", previousVideo.title);
+  }
+};
 
 const loadMoreVideos = () => {
-  if (hasMore && !isLoading) {
-    fetchVideos()
+  if (hasMore.value && !isLoading.value) {
+    fetchVideos();
   }
-}
+};
 </script>

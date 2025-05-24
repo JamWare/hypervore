@@ -168,8 +168,8 @@
 - [ ] #18 Implement alternative swipe mode [~6h] [P2] (←10) #frontend #ux
 
   - Add settings toggle for swipe behavior modes
-  - Mode 1: left = OH!, right = UH!, both advance to next video
-  - Mode 2: current behavior (left = dislike & advance, right = like & advance)
+  - Main goal: swipe left = OH!, swipe right = UH!, both advance to next video
+  - Current behavior (swipe left = previous video, swipe right = next video)
   - Store user preference in localStorage
   - [files: components/video/VideoSwiper.vue, stores/settings.ts]
 

@@ -10,6 +10,8 @@ export const useVideoStore = defineStore("videos", () => {
   const hasMore = ref(true);
   const error = ref<string | null>(null);
   const currentCategory = ref<string | undefined>(undefined); // Track current category
+  const videoHistory = ref<Video[]>([]); // Track video history for back navigation
+  const currentVideoIndex = ref(0); // Track current position in video list
 
   async function fetchVideos(category?: string) {
     // If category changes, reset state
@@ -88,6 +90,45 @@ export const useVideoStore = defineStore("videos", () => {
     }
   }
 
+  // Add video to history when user interacts with it
+  function addToHistory(video: Video) {
+    // Limit history to last 20 videos for performance
+    if (videoHistory.value.length >= 20) {
+      videoHistory.value.shift();
+    }
+    videoHistory.value.push(video);
+  }
+
+  // Go back to previous video
+  function goBack(): Video | null {
+    if (videoHistory.value.length > 0) {
+      const previousVideo = videoHistory.value.pop();
+      if (previousVideo && currentVideoIndex.value > 0) {
+        currentVideoIndex.value--;
+        return previousVideo;
+      }
+    }
+    return null;
+  }
+
+  // Check if we can go back
+  function canGoBack(): boolean {
+    return videoHistory.value.length > 0;
+  }
+
+  // Record prediction (replaces recordInteraction)
+  async function recordPrediction(
+    videoId: string,
+    prediction: "underhyped" | "overhyped"
+  ) {
+    try {
+      await apiService.recordInteraction(videoId, prediction);
+    } catch (err) {
+      console.error("Failed to record prediction:", err);
+      error.value = "Failed to record prediction";
+    }
+  }
+
   // Reset store state
   function reset() {
     videos.value = [];
@@ -95,6 +136,8 @@ export const useVideoStore = defineStore("videos", () => {
     isLoading.value = false;
     hasMore.value = true;
     error.value = null;
+    videoHistory.value = [];
+    currentVideoIndex.value = 0;
     // currentCategory.value = undefined // Keep the current category when resetting for new fetch
   }
 
@@ -105,7 +148,13 @@ export const useVideoStore = defineStore("videos", () => {
     error,
     fetchVideos,
     recordInteraction,
+    recordPrediction,
+    addToHistory,
+    goBack,
+    canGoBack,
     reset,
     currentCategory, // Expose current category
+    videoHistory,
+    currentVideoIndex,
   };
 });

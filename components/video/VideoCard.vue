@@ -92,18 +92,20 @@
             <UiButton
               variant="outline"
               size="sm"
+              class="text-green-600 border-green-600 hover:bg-green-50"
               :disabled="isLoading"
-              @click.stop="handleLike"
+              @click.stop="handleUnderhyped"
             >
-              <i class="ri-thumb-up-line" />
+              <span class="text-xs font-bold">UH!</span>
             </UiButton>
             <UiButton
               variant="outline"
               size="sm"
+              class="text-red-600 border-red-600 hover:bg-red-50"
               :disabled="isLoading"
-              @click.stop="handleDislike"
+              @click.stop="handleOverhyped"
             >
-              <i class="ri-thumb-down-line" />
+              <span class="text-xs font-bold">OH!</span>
             </UiButton>
           </div>
         </div>
@@ -127,7 +129,7 @@ const props = withDefaults(defineProps<Props>(), {
   isLoading: false,
 });
 
-const emit = defineEmits(["like", "dislike", "retry"]);
+const emit = defineEmits(["underhyped", "overhyped", "retry"]);
 
 const error = ref<string | null>(null);
 const isPlaying = ref(false);
@@ -208,15 +210,15 @@ const handleChannelImageError = (event: Event) => {
   target.src = channelThumbnailFallback.value;
 };
 
-const handleLike = () => {
+const handleUnderhyped = () => {
   if (!props.isLoading) {
-    emit("like");
+    emit("underhyped");
   }
 };
 
-const handleDislike = () => {
+const handleOverhyped = () => {
   if (!props.isLoading) {
-    emit("dislike");
+    emit("overhyped");
   }
 };
 

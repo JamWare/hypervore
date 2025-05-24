@@ -1,8 +1,49 @@
 <template>
-  <div 
-    ref="swiperContainer"
-    class="relative w-full h-full overflow-hidden"
-  >
+  <div ref="swiperContainer" class="relative w-full h-full overflow-hidden">
+    <!-- Swipe Action Feedback Overlays -->
+    <div
+      v-if="isDragging && swipeDirection"
+      class="absolute inset-0 z-40 pointer-events-none flex items-center justify-center"
+    >
+      <!-- Left Swipe (OH!) -->
+      <div
+        v-if="swipeDirection === 'left'"
+        class="absolute left-0 top-0 w-full h-full bg-red-500 bg-opacity-20 flex items-center justify-center transition-opacity duration-200"
+        :style="{ opacity: Math.abs(swipeProgress) }"
+      >
+        <div
+          class="text-6xl font-black text-red-600 transform transition-transform duration-200"
+          :style="{
+            transform: `scale(${1 + Math.abs(swipeProgress) * 0.5}) rotate(${
+              Math.abs(swipeProgress) * 10
+            }deg)`,
+            textShadow: '2px 2px 4px rgba(0,0,0,0.3)',
+          }"
+        >
+          {{ settings.mode === "prediction" ? "OH!" : "DISLIKE" }}
+        </div>
+      </div>
+
+      <!-- Right Swipe (UH!) -->
+      <div
+        v-if="swipeDirection === 'right'"
+        class="absolute right-0 top-0 w-full h-full bg-green-500 bg-opacity-20 flex items-center justify-center transition-opacity duration-200"
+        :style="{ opacity: Math.abs(swipeProgress) }"
+      >
+        <div
+          class="text-6xl font-black text-green-600 transform transition-transform duration-200"
+          :style="{
+            transform: `scale(${1 + Math.abs(swipeProgress) * 0.5}) rotate(${
+              -Math.abs(swipeProgress) * 10
+            }deg)`,
+            textShadow: '2px 2px 4px rgba(0,0,0,0.3)',
+          }"
+        >
+          {{ settings.mode === "prediction" ? "UH!" : "LIKE" }}
+        </div>
+      </div>
+    </div>
+
     <Swiper
       :modules="[Virtual, EffectCards]"
       :effect="'cards'"
@@ -12,7 +53,7 @@
         rotate: false,
         perSlideOffset: 8,
         perSlideRotate: 0,
-        slideShadows: false
+        slideShadows: false,
       }"
       :grab-cursor="true"
       :resistance="false"
@@ -22,170 +63,235 @@
       @slide-change="onSlideChange"
     >
       <!-- Only render valid video objects -->
-      <SwiperSlide 
-        v-for="(video, index) in validVideos" 
+      <SwiperSlide
+        v-for="(video, index) in validVideos"
         :key="video.id || index"
         :virtual-index="index"
         class="!h-auto"
       >
-        <VideoCard 
+        <VideoCard
           :video="video"
           :is-being-dragged="isDragging"
           :style="{
             transform: `scale(${1 - Math.abs(swipeProgress) * 0.1})`,
-            opacity: 1 - Math.abs(swipeProgress) * 0.5
+            opacity: 1 - Math.abs(swipeProgress) * 0.5,
           }"
-          @like="handleLike(video)"
-          @dislike="handleDislike(video)"
+          @underhyped="handleUnderhyped(video)"
+          @overhyped="handleOverhyped(video)"
         />
       </SwiperSlide>
 
       <!-- Empty slide to show when all cards are swiped -->
       <SwiperSlide v-if="validVideos.length === 0" class="!h-auto">
-        <div class="flex items-center justify-center h-64 bg-gray-100 rounded-xl">
+        <div
+          class="flex items-center justify-center h-64 bg-gray-100 rounded-xl"
+        >
           <p class="text-gray-500">No more videos to show</p>
         </div>
       </SwiperSlide>
     </Swiper>
 
-    <!-- Swipe indicators -->
-    <div 
+    <!-- Swipe indicators with cartoony OH! and UH! -->
+    <div
       class="absolute inset-x-0 top-1/2 -translate-y-1/2 pointer-events-none transition-opacity duration-200"
       :class="{ 'opacity-0': !isDragging }"
     >
       <div class="container mx-auto px-4 flex justify-between items-center">
-        <!-- Dislike indicator -->
-        <div 
-          class="w-16 h-16 rounded-full bg-red-500 flex items-center justify-center transition-all duration-200"
-          :class="{ 
-            'opacity-50 scale-75': swipeDirection !== 'left',
-            'scale-100': swipeDirection === 'left'
+        <!-- Overhyped (OH!) indicator -->
+        <div
+          class="relative transition-all duration-300 ease-out"
+          :class="{
+            'scale-75 opacity-50': swipeDirection !== 'left',
+            'scale-125 opacity-100': swipeDirection === 'left',
           }"
           :style="{
-            opacity: swipeDirection === 'left' ? 0.5 + Math.abs(swipeProgress) * 0.5 : 0.5
+            transform: `scale(${
+              swipeDirection === 'left'
+                ? 1.2 + Math.abs(swipeProgress) * 0.3
+                : 0.75
+            }) rotate(${
+              swipeDirection === 'left' ? Math.abs(swipeProgress) * 10 : 0
+            }deg)`,
+            opacity:
+              swipeDirection === 'left'
+                ? 0.7 + Math.abs(swipeProgress) * 0.3
+                : 0.5,
           }"
         >
-          <i class="ri-thumb-down-line text-white text-2xl" />
+          <div
+            class="text-6xl font-black text-red-500 drop-shadow-lg transform -rotate-12"
+          >
+            OH!
+          </div>
+          <div
+            class="absolute -inset-2 bg-red-500 rounded-full opacity-20 blur-xl"
+          />
         </div>
 
-        <!-- Like indicator -->
-        <div 
-          class="w-16 h-16 rounded-full bg-green-500 flex items-center justify-center transition-all duration-200"
-          :class="{ 
-            'opacity-50 scale-75': swipeDirection !== 'right',
-            'scale-100': swipeDirection === 'right'
+        <!-- Underhyped (UH!) indicator -->
+        <div
+          class="relative transition-all duration-300 ease-out"
+          :class="{
+            'scale-75 opacity-50': swipeDirection !== 'right',
+            'scale-125 opacity-100': swipeDirection === 'right',
           }"
           :style="{
-            opacity: swipeDirection === 'right' ? 0.5 + Math.abs(swipeProgress) * 0.5 : 0.5
+            transform: `scale(${
+              swipeDirection === 'right'
+                ? 1.2 + Math.abs(swipeProgress) * 0.3
+                : 0.75
+            }) rotate(${
+              swipeDirection === 'right' ? Math.abs(swipeProgress) * -10 : 0
+            }deg)`,
+            opacity:
+              swipeDirection === 'right'
+                ? 0.7 + Math.abs(swipeProgress) * 0.3
+                : 0.5,
           }"
         >
-          <i class="ri-thumb-up-line text-white text-2xl" />
+          <div
+            class="text-6xl font-black text-green-500 drop-shadow-lg transform rotate-12"
+          >
+            UH!
+          </div>
+          <div
+            class="absolute -inset-2 bg-green-500 rounded-full opacity-20 blur-xl"
+          />
         </div>
       </div>
     </div>
 
+    <!-- Back Button -->
+    <BackButton
+      :can-go-back="canGoBack"
+      :is-loading="isLoading"
+      @go-back="handleGoBack"
+    />
+
     <!-- Loading indicator -->
-    <div 
+    <div
       v-if="isLoading"
       class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-75"
     >
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"/>
+      <div
+        class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue'
-import { Swiper, SwiperSlide } from 'swiper/vue'
-import { Virtual, EffectCards } from 'swiper/modules'
-import type { Swiper as SwiperType } from 'swiper/types'
-import { useSwipeGesture } from '~/composables/useSwipeGesture'
-import 'swiper/css'
-import 'swiper/css/effect-cards'
-import type { Video } from '~/types'
+import { ref, watch, computed } from "vue";
+import { Swiper, SwiperSlide } from "swiper/vue";
+import { Virtual, EffectCards } from "swiper/modules";
+import type { Swiper as SwiperType } from "swiper/types";
+import { useSwipeGesture } from "~/composables/useSwipeGesture";
+import { useSettingsStore } from "~/stores/settings";
+import { storeToRefs } from "pinia";
+import BackButton from "./BackButton.vue";
+import "swiper/css";
+import "swiper/css/effect-cards";
+import type { Video } from "~/types";
 
 interface Props {
-  videos: Video[]
-  isLoading?: boolean
+  videos: Video[];
+  isLoading?: boolean;
+  canGoBack?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  isLoading: false
-})
+  isLoading: false,
+  canGoBack: false,
+});
 
-const emit = defineEmits(['like', 'dislike', 'loadMore'])
+const emit = defineEmits(["underhyped", "overhyped", "loadMore", "goBack"]);
+
+// Use settings store
+const settingsStore = useSettingsStore();
+const { settings } = storeToRefs(settingsStore);
 
 // Filter out invalid videos
 const validVideos = computed(() => {
-  return props.videos.filter(video => 
-    video && 
-    typeof video === 'object' && 
-    video.id && 
-    video.title && 
-    typeof video.duration === 'number'
-  )
-})
+  return props.videos.filter(
+    (video) =>
+      video &&
+      typeof video === "object" &&
+      video.id &&
+      video.title &&
+      typeof video.duration === "number"
+  );
+});
 
-const swiper = ref<SwiperType>()
-const swiperContainer = ref<HTMLElement | null>(null)
-const isDragging = ref(false)
-const swipeDirection = ref<'left' | 'right' | null>(null)
-const swipeProgress = ref(0)
+const swiper = ref<SwiperType>();
+const swiperContainer = ref<HTMLElement | null>(null);
+const isDragging = ref(false);
+const swipeDirection = ref<"left" | "right" | null>(null);
+const swipeProgress = ref(0);
 
 // Initialize swipe gesture handling
 const { isSwiping } = useSwipeGesture(swiperContainer, {
   threshold: 50,
   onSwipeStart: () => {
-    isDragging.value = true
+    isDragging.value = true;
   },
   onSwipeMove: (p) => {
-    swipeProgress.value = p
-    swipeDirection.value = p > 0 ? 'right' : 'left'
+    swipeProgress.value = p;
+    swipeDirection.value = p > 0 ? "right" : "left";
   },
   onSwipeEnd: () => {
-    isDragging.value = false
-    swipeProgress.value = 0
-    swipeDirection.value = null
+    isDragging.value = false;
+    swipeProgress.value = 0;
+    swipeDirection.value = null;
   },
   onSwipeLeft: () => {
-    const activeIndex = swiper.value?.activeIndex ?? 0
+    const activeIndex = swiper.value?.activeIndex ?? 0;
     if (validVideos.value[activeIndex]) {
-      handleDislike(validVideos.value[activeIndex])
+      // In prediction mode: left = OH! (overhyped)
+      // In navigation mode: left = dislike & advance (same as overhyped)
+      handleOverhyped(validVideos.value[activeIndex]);
     }
   },
   onSwipeRight: () => {
-    const activeIndex = swiper.value?.activeIndex ?? 0
+    const activeIndex = swiper.value?.activeIndex ?? 0;
     if (validVideos.value[activeIndex]) {
-      handleLike(validVideos.value[activeIndex])
+      // In prediction mode: right = UH! (underhyped)
+      // In navigation mode: right = like & advance (same as underhyped)
+      handleUnderhyped(validVideos.value[activeIndex]);
     }
-  }
-})
+  },
+});
 
 // Watch for swipe state changes
 watch(isSwiping, (value) => {
-  isDragging.value = value
-})
+  isDragging.value = value;
+});
 
 const onSwiper = (swiperInstance: SwiperType) => {
-  swiper.value = swiperInstance
-}
+  swiper.value = swiperInstance;
+};
 
 const onSlideChange = () => {
   // Load more videos when we're close to the end
   if (swiper.value && validVideos.value.length - swiper.value.activeIndex < 3) {
-    emit('loadMore')
+    emit("loadMore");
   }
-}
+};
 
-const handleLike = (video: Video) => {
-  emit('like', video)
-  swiper.value?.slideNext()
-}
+const handleUnderhyped = (video: Video) => {
+  emit("underhyped", video);
+  // In both modes, advance to next video after prediction/interaction
+  swiper.value?.slideNext();
+};
 
-const handleDislike = (video: Video) => {
-  emit('dislike', video)
-  swiper.value?.slideNext()
-}
+const handleOverhyped = (video: Video) => {
+  emit("overhyped", video);
+  // In both modes, advance to next video after prediction/interaction
+  swiper.value?.slideNext();
+};
+
+const handleGoBack = () => {
+  emit("goBack");
+};
 </script>
 
 <style scoped>

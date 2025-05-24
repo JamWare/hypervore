@@ -9,50 +9,68 @@
         <VideoSwiper
           :videos="videos"
           :is-loading="isLoading"
-          @like="handleLike"
-          @dislike="handleDislike"
+          :can-go-back="canGoBack"
+          @underhyped="handleUnderhyped"
+          @overhyped="handleOverhyped"
           @load-more="handleLoadMore"
+          @go-back="handleGoBack"
         />
       </div>
     </main>
+
+    <!-- Settings Toggle -->
+    <SettingsToggle />
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import { storeToRefs } from 'pinia'
-import { useVideoStore } from '~/stores/videos'
-import type { Video } from '~/types'
+import { onMounted } from "vue";
+import { storeToRefs } from "pinia";
+import { useVideoStore } from "~/stores/videos";
+import SettingsToggle from "~/components/ui/SettingsToggle.vue";
+import type { Video } from "~/types";
 
 // Use the video store
-const videoStore = useVideoStore()
+const videoStore = useVideoStore();
 
 // Get reactive refs from the store
-const { videos, isLoading, hasMore } = storeToRefs(videoStore)
+const { videos, isLoading, hasMore } = storeToRefs(videoStore);
 
 // Get actions from the store
-const { fetchVideos, recordInteraction } = videoStore
+const { fetchVideos, recordPrediction, addToHistory, goBack, canGoBack } =
+  videoStore;
 
 // Fetch initial videos when the component mounts
 onMounted(() => {
   if (videos.value.length === 0) {
-    fetchVideos()
+    fetchVideos();
   }
-})
+});
 
-// Handlers for interactions
-const handleLike = (video: Video) => {
-  recordInteraction(video.id, 'like')
-}
+// Handlers for predictions
+const handleUnderhyped = (video: Video) => {
+  addToHistory(video);
+  recordPrediction(video.id, "underhyped");
+};
 
-const handleDislike = (video: Video) => {
-  recordInteraction(video.id, 'dislike')
-}
+const handleOverhyped = (video: Video) => {
+  addToHistory(video);
+  recordPrediction(video.id, "overhyped");
+};
+
+// Handler for going back
+const handleGoBack = () => {
+  const previousVideo = goBack();
+  if (previousVideo) {
+    // The video will be shown again from history
+    console.log("Going back to:", previousVideo.title);
+  }
+};
 
 // Handler for loading more videos
 const handleLoadMore = () => {
   if (hasMore.value) {
-    fetchVideos()
+    fetchVideos();
   }
-}
+};
 </script>
