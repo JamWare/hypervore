@@ -1,0 +1,2 @@
+# No augmentation for environment variables please
+.env

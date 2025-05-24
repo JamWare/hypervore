@@ -1,9 +1,23 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import axios from "axios";
 
+// Define error interface for better typing
+interface MockAxiosError {
+  response?: {
+    status: number;
+    data: {
+      success?: boolean;
+      message?: string;
+      error?: string;
+    };
+    headers?: Record<string, string>;
+  };
+  message?: string;
+}
+
 // Mock axios
 vi.mock("axios");
-const mockedAxios = vi.mocked(axios);
+const mockedAxios = vi.mocked(axios, true);
 
 // Mock the API service - we'll test the actual implementation
 const API_BASE_URL = "http://localhost:3001/api";
@@ -30,7 +44,7 @@ describe("API Service Unit Tests", () => {
               sourceId: "test123",
               viewCount: 1000,
               likeCount: 100,
-              publishedAt: "2024-01-01T12:00:00Z"
+              publishedAt: "2024-01-01T12:00:00Z",
             },
             {
               _id: "video2",
@@ -39,16 +53,16 @@ describe("API Service Unit Tests", () => {
               sourceId: "test456",
               viewCount: 2000,
               likeCount: 200,
-              publishedAt: "2024-01-02T12:00:00Z"
-            }
+              publishedAt: "2024-01-02T12:00:00Z",
+            },
           ],
           pagination: {
             page: 1,
             limit: 10,
             total: 2,
-            totalPages: 1
-          }
-        }
+            totalPages: 1,
+          },
+        },
       };
 
       mockedAxios.get.mockResolvedValueOnce(mockVideosResponse);
@@ -70,9 +84,9 @@ describe("API Service Unit Tests", () => {
             page: 2,
             limit: 5,
             total: 10,
-            totalPages: 2
-          }
-        }
+            totalPages: 2,
+          },
+        },
       };
 
       mockedAxios.get.mockResolvedValueOnce(mockPaginatedResponse);
@@ -80,7 +94,9 @@ describe("API Service Unit Tests", () => {
       const params = { page: 2, limit: 5 };
       await axios.get(`${API_BASE_URL}/videos`, { params });
 
-      expect(mockedAxios.get).toHaveBeenCalledWith(`${API_BASE_URL}/videos`, { params });
+      expect(mockedAxios.get).toHaveBeenCalledWith(`${API_BASE_URL}/videos`, {
+        params,
+      });
     });
 
     it("should fetch videos with sorting parameters", async () => {
@@ -92,9 +108,9 @@ describe("API Service Unit Tests", () => {
             page: 1,
             limit: 10,
             total: 0,
-            totalPages: 0
-          }
-        }
+            totalPages: 0,
+          },
+        },
       };
 
       mockedAxios.get.mockResolvedValueOnce(mockSortedResponse);
@@ -102,7 +118,9 @@ describe("API Service Unit Tests", () => {
       const params = { sortBy: "viewCount", order: "desc" };
       await axios.get(`${API_BASE_URL}/videos`, { params });
 
-      expect(mockedAxios.get).toHaveBeenCalledWith(`${API_BASE_URL}/videos`, { params });
+      expect(mockedAxios.get).toHaveBeenCalledWith(`${API_BASE_URL}/videos`, {
+        params,
+      });
     });
 
     it("should fetch a single video by ID", async () => {
@@ -116,9 +134,9 @@ describe("API Service Unit Tests", () => {
             sourceId: "single123",
             viewCount: 5000,
             likeCount: 500,
-            publishedAt: "2024-01-01T12:00:00Z"
-          }
-        }
+            publishedAt: "2024-01-01T12:00:00Z",
+          },
+        },
       };
 
       mockedAxios.get.mockResolvedValueOnce(mockVideoResponse);
@@ -126,7 +144,9 @@ describe("API Service Unit Tests", () => {
       const videoId = "video123";
       const response = await axios.get(`${API_BASE_URL}/videos/${videoId}`);
 
-      expect(mockedAxios.get).toHaveBeenCalledWith(`${API_BASE_URL}/videos/${videoId}`);
+      expect(mockedAxios.get).toHaveBeenCalledWith(
+        `${API_BASE_URL}/videos/${videoId}`
+      );
       expect(response.data.success).toBe(true);
       expect(response.data.video._id).toBe(videoId);
     });
@@ -137,21 +157,22 @@ describe("API Service Unit Tests", () => {
           status: 404,
           data: {
             success: false,
-            message: "Video not found"
-          }
-        }
+            message: "Video not found",
+          },
+        },
       };
 
       mockedAxios.get.mockRejectedValueOnce(mockErrorResponse);
 
       const videoId = "nonexistent";
-      
+
       try {
         await axios.get(`${API_BASE_URL}/videos/${videoId}`);
-      } catch (error: any) {
-        expect(error.response.status).toBe(404);
-        expect(error.response.data.success).toBe(false);
-        expect(error.response.data.message).toBe("Video not found");
+      } catch (error: unknown) {
+        const axiosError = error as MockAxiosError;
+        expect(axiosError.response?.status).toBe(404);
+        expect(axiosError.response?.data.success).toBe(false);
+        expect(axiosError.response?.data.message).toBe("Video not found");
       }
     });
   });
@@ -166,24 +187,28 @@ describe("API Service Unit Tests", () => {
             videoId: "video123",
             sessionId: "session123",
             interactionType: "like",
-            createdAt: "2024-01-01T12:00:00Z"
-          }
-        }
+            createdAt: "2024-01-01T12:00:00Z",
+          },
+        },
       };
 
       mockedAxios.post.mockResolvedValueOnce(mockInteractionResponse);
 
       const interactionData = {
         videoId: "video123",
-        interactionType: "like"
+        interactionType: "like",
       };
 
       const headers = {
         "x-session-id": "session123",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
       };
 
-      const response = await axios.post(`${API_BASE_URL}/interactions`, interactionData, { headers });
+      const response = await axios.post(
+        `${API_BASE_URL}/interactions`,
+        interactionData,
+        { headers }
+      );
 
       expect(mockedAxios.post).toHaveBeenCalledWith(
         `${API_BASE_URL}/interactions`,
@@ -203,24 +228,28 @@ describe("API Service Unit Tests", () => {
             videoId: "video123",
             sessionId: "session123",
             interactionType: "dislike",
-            updatedAt: "2024-01-01T12:30:00Z"
-          }
-        }
+            updatedAt: "2024-01-01T12:30:00Z",
+          },
+        },
       };
 
       mockedAxios.post.mockResolvedValueOnce(mockUpdateResponse);
 
       const interactionData = {
         videoId: "video123",
-        interactionType: "dislike"
+        interactionType: "dislike",
       };
 
       const headers = {
         "x-session-id": "session123",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
       };
 
-      const response = await axios.post(`${API_BASE_URL}/interactions`, interactionData, { headers });
+      const response = await axios.post(
+        `${API_BASE_URL}/interactions`,
+        interactionData,
+        { headers }
+      );
 
       expect(response.data.data.interactionType).toBe("dislike");
     });
@@ -231,23 +260,24 @@ describe("API Service Unit Tests", () => {
           status: 400,
           data: {
             success: false,
-            error: "Session ID is required"
-          }
-        }
+            error: "Session ID is required",
+          },
+        },
       };
 
       mockedAxios.post.mockRejectedValueOnce(mockErrorResponse);
 
       const interactionData = {
         videoId: "video123",
-        interactionType: "like"
+        interactionType: "like",
       };
 
       try {
         await axios.post(`${API_BASE_URL}/interactions`, interactionData);
-      } catch (error: any) {
-        expect(error.response.status).toBe(400);
-        expect(error.response.data.error).toBe("Session ID is required");
+      } catch (error: unknown) {
+        const axiosError = error as MockAxiosError;
+        expect(axiosError.response?.status).toBe(400);
+        expect(axiosError.response?.data.error).toBe("Session ID is required");
       }
     });
 
@@ -257,28 +287,31 @@ describe("API Service Unit Tests", () => {
           status: 400,
           data: {
             success: false,
-            error: "Invalid video ID"
-          }
-        }
+            error: "Invalid video ID",
+          },
+        },
       };
 
       mockedAxios.post.mockRejectedValueOnce(mockErrorResponse);
 
       const interactionData = {
         videoId: "invalid-id",
-        interactionType: "like"
+        interactionType: "like",
       };
 
       const headers = {
         "x-session-id": "session123",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
       };
 
       try {
-        await axios.post(`${API_BASE_URL}/interactions`, interactionData, { headers });
-      } catch (error: any) {
-        expect(error.response.status).toBe(400);
-        expect(error.response.data.error).toBe("Invalid video ID");
+        await axios.post(`${API_BASE_URL}/interactions`, interactionData, {
+          headers,
+        });
+      } catch (error: unknown) {
+        const axiosError = error as MockAxiosError;
+        expect(axiosError.response?.status).toBe(400);
+        expect(axiosError.response?.data.error).toBe("Invalid video ID");
       }
     });
 
@@ -292,28 +325,35 @@ describe("API Service Unit Tests", () => {
               videoId: "video1",
               sessionId: "session123",
               interactionType: "like",
-              createdAt: "2024-01-01T12:00:00Z"
+              createdAt: "2024-01-01T12:00:00Z",
             },
             {
               _id: "interaction2",
               videoId: "video2",
               sessionId: "session123",
               interactionType: "dislike",
-              createdAt: "2024-01-01T12:30:00Z"
-            }
-          ]
-        }
+              createdAt: "2024-01-01T12:30:00Z",
+            },
+          ],
+        },
       };
 
       mockedAxios.get.mockResolvedValueOnce(mockHistoryResponse);
 
       const headers = {
-        "x-session-id": "session123"
+        "x-session-id": "session123",
       };
 
-      const response = await axios.get(`${API_BASE_URL}/interactions`, { headers });
+      const response = await axios.get(`${API_BASE_URL}/interactions`, {
+        headers,
+      });
 
-      expect(mockedAxios.get).toHaveBeenCalledWith(`${API_BASE_URL}/interactions`, { headers });
+      expect(mockedAxios.get).toHaveBeenCalledWith(
+        `${API_BASE_URL}/interactions`,
+        {
+          headers,
+        }
+      );
       expect(response.data.success).toBe(true);
       expect(response.data.data).toHaveLength(2);
     });
@@ -326,22 +366,24 @@ describe("API Service Unit Tests", () => {
             {
               type: "like",
               count: 150,
-              uniqueUsers: 75
+              uniqueUsers: 75,
             },
             {
               type: "dislike",
               count: 50,
-              uniqueUsers: 30
-            }
-          ]
-        }
+              uniqueUsers: 30,
+            },
+          ],
+        },
       };
 
       mockedAxios.get.mockResolvedValueOnce(mockStatsResponse);
 
       const response = await axios.get(`${API_BASE_URL}/interactions/stats`);
 
-      expect(mockedAxios.get).toHaveBeenCalledWith(`${API_BASE_URL}/interactions/stats`);
+      expect(mockedAxios.get).toHaveBeenCalledWith(
+        `${API_BASE_URL}/interactions/stats`
+      );
       expect(response.data.success).toBe(true);
       expect(response.data.data).toHaveLength(2);
       expect(response.data.data[0].type).toBe("like");
@@ -355,36 +397,43 @@ describe("API Service Unit Tests", () => {
           status: 429,
           data: {
             success: false,
-            error: "Too many requests from this session"
+            error: "Too many requests from this session",
           },
           headers: {
             "x-ratelimit-limit": "100",
             "x-ratelimit-remaining": "0",
-            "retry-after": "3600"
-          }
-        }
+            "retry-after": "3600",
+          },
+        },
       };
 
       mockedAxios.post.mockRejectedValueOnce(mockRateLimitResponse);
 
       const interactionData = {
         videoId: "video123",
-        interactionType: "like"
+        interactionType: "like",
       };
 
       const headers = {
         "x-session-id": "session123",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
       };
 
       try {
-        await axios.post(`${API_BASE_URL}/interactions`, interactionData, { headers });
-      } catch (error: any) {
-        expect(error.response.status).toBe(429);
-        expect(error.response.data.error).toBe("Too many requests from this session");
-        expect(error.response.headers["x-ratelimit-limit"]).toBe("100");
-        expect(error.response.headers["x-ratelimit-remaining"]).toBe("0");
-        expect(error.response.headers["retry-after"]).toBe("3600");
+        await axios.post(`${API_BASE_URL}/interactions`, interactionData, {
+          headers,
+        });
+      } catch (error: unknown) {
+        const axiosError = error as MockAxiosError;
+        expect(axiosError.response?.status).toBe(429);
+        expect(axiosError.response?.data.error).toBe(
+          "Too many requests from this session"
+        );
+        expect(axiosError.response?.headers?.["x-ratelimit-limit"]).toBe("100");
+        expect(axiosError.response?.headers?.["x-ratelimit-remaining"]).toBe(
+          "0"
+        );
+        expect(axiosError.response?.headers?.["retry-after"]).toBe("3600");
       }
     });
   });
@@ -395,8 +444,8 @@ describe("API Service Unit Tests", () => {
         data: {
           status: "success",
           message: "API is healthy",
-          timestamp: "2024-01-01T12:00:00Z"
-        }
+          timestamp: "2024-01-01T12:00:00Z",
+        },
       };
 
       mockedAxios.get.mockResolvedValueOnce(mockHealthResponse);
@@ -416,8 +465,9 @@ describe("API Service Unit Tests", () => {
 
       try {
         await axios.get(`${API_BASE_URL}/videos`);
-      } catch (error: any) {
-        expect(error.message).toBe("Network Error");
+      } catch (error: unknown) {
+        const networkError = error as MockAxiosError;
+        expect(networkError.message).toBe("Network Error");
       }
     });
 
@@ -427,18 +477,19 @@ describe("API Service Unit Tests", () => {
           status: 500,
           data: {
             success: false,
-            error: "Internal Server Error"
-          }
-        }
+            error: "Internal Server Error",
+          },
+        },
       };
 
       mockedAxios.get.mockRejectedValueOnce(serverError);
 
       try {
         await axios.get(`${API_BASE_URL}/videos`);
-      } catch (error: any) {
-        expect(error.response.status).toBe(500);
-        expect(error.response.data.error).toBe("Internal Server Error");
+      } catch (error: unknown) {
+        const axiosError = error as MockAxiosError;
+        expect(axiosError.response?.status).toBe(500);
+        expect(axiosError.response?.data.error).toBe("Internal Server Error");
       }
     });
   });

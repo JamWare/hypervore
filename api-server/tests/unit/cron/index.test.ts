@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Mock node-cron
+const mockSchedule = vi.fn();
 vi.mock("node-cron", () => ({
-  schedule: vi.fn(),
+  default: {
+    schedule: mockSchedule,
+  },
 }));
 
 // Mock the video repository
@@ -25,17 +28,14 @@ describe("Cron Job Unit Tests", () => {
 
   describe("Cron Job Scheduling", () => {
     it("should schedule daily video fetch at 9 AM UTC", async () => {
-      const nodeCron = await import("node-cron");
+      // Import and call the scheduling function directly
+      const { scheduleDailyVideoFetch } = await import(
+        "../../../cron/index.js"
+      );
 
-      // Import the cron module to trigger scheduling
-      const { setupCronJobs } = await import("../../../cron/index.js");
+      scheduleDailyVideoFetch();
 
-      // Call the setup function if it exists
-      if (setupCronJobs) {
-        setupCronJobs();
-      }
-
-      expect(nodeCron.schedule).toHaveBeenCalledWith(
+      expect(mockSchedule).toHaveBeenCalledWith(
         "0 9 * * *", // 9 AM UTC daily
         expect.any(Function),
         expect.objectContaining({
@@ -55,18 +55,49 @@ describe("Cron Job Unit Tests", () => {
 
       // Mock successful video fetching
       const mockVideos = [
-        { sourceId: "video1", title: "Test Video 1" },
-        { sourceId: "video2", title: "Test Video 2" },
+        {
+          sourceId: "video1",
+          source: "youtube",
+          title: "Test Video 1",
+          description: "Test description 1",
+          publishedAt: "2024-01-01T12:00:00Z",
+          channelId: "channel1",
+          channelTitle: "Channel 1",
+          thumbnails: { default: "thumb1.jpg" },
+          duration: "PT5M30S",
+          viewCount: 1000,
+          likeCount: 100,
+          commentCount: 10,
+          videoUrl: "https://youtube.com/watch?v=video1",
+          embeddable: true,
+          fetchedAt: new Date(),
+        },
+        {
+          sourceId: "video2",
+          source: "youtube",
+          title: "Test Video 2",
+          description: "Test description 2",
+          publishedAt: "2024-01-02T12:00:00Z",
+          channelId: "channel2",
+          channelTitle: "Channel 2",
+          thumbnails: { default: "thumb2.jpg" },
+          duration: "PT3M45S",
+          viewCount: 2000,
+          likeCount: 200,
+          commentCount: 20,
+          videoUrl: "https://youtube.com/watch?v=video2",
+          embeddable: true,
+          fetchedAt: new Date(),
+        },
       ];
 
       vi.mocked(fetchVideosByCategories).mockResolvedValue(mockVideos);
       vi.mocked(videoRepository.bulkCreateOrUpdate).mockResolvedValue(2);
 
       // Simulate cron job execution
-      const cronFunction = vi.mocked(await import("node-cron")).schedule.mock
-        .calls[0]?.[1];
+      const cronFunction = mockSchedule.mock.calls[0]?.[1];
 
-      if (cronFunction) {
+      if (cronFunction && typeof cronFunction === "function") {
         await cronFunction();
 
         expect(fetchVideosByCategories).toHaveBeenCalled();
@@ -91,10 +122,9 @@ describe("Cron Job Unit Tests", () => {
         .mockImplementation(() => {});
 
       // Simulate cron job execution
-      const cronFunction = vi.mocked(await import("node-cron")).schedule.mock
-        .calls[0]?.[1];
+      const cronFunction = mockSchedule.mock.calls[0]?.[1];
 
-      if (cronFunction) {
+      if (cronFunction && typeof cronFunction === "function") {
         await cronFunction();
 
         expect(consoleSpy).toHaveBeenCalledWith(
@@ -121,10 +151,18 @@ describe("Cron Job Unit Tests", () => {
           sourceId: "video1",
           source: "youtube",
           title: "Test Video 1",
+          description: "Test description 1",
           publishedAt: "2024-01-01T12:00:00Z",
           channelId: "channel1",
           channelTitle: "Channel 1",
+          thumbnails: { default: "thumb1.jpg" },
+          duration: "PT5M30S",
+          viewCount: 1000,
+          likeCount: 100,
+          commentCount: 10,
           videoUrl: "https://youtube.com/watch?v=video1",
+          embeddable: true,
+          fetchedAt: new Date(),
         },
       ];
 
@@ -135,10 +173,9 @@ describe("Cron Job Unit Tests", () => {
       const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
       // Simulate cron job execution
-      const cronFunction = vi.mocked(await import("node-cron")).schedule.mock
-        .calls[0]?.[1];
+      const cronFunction = mockSchedule.mock.calls[0]?.[1];
 
-      if (cronFunction) {
+      if (cronFunction && typeof cronFunction === "function") {
         await cronFunction();
 
         expect(consoleSpy).toHaveBeenCalledWith(
@@ -167,10 +204,9 @@ describe("Cron Job Unit Tests", () => {
       const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
       // Simulate cron job execution
-      const cronFunction = vi.mocked(await import("node-cron")).schedule.mock
-        .calls[0]?.[1];
+      const cronFunction = mockSchedule.mock.calls[0]?.[1];
 
-      if (cronFunction) {
+      if (cronFunction && typeof cronFunction === "function") {
         await cronFunction();
 
         expect(consoleSpy).toHaveBeenCalledWith(
@@ -201,10 +237,9 @@ describe("Cron Job Unit Tests", () => {
         .mockImplementation(() => {});
 
       // Simulate multiple cron job executions
-      const cronFunction = vi.mocked(await import("node-cron")).schedule.mock
-        .calls[0]?.[1];
+      const cronFunction = mockSchedule.mock.calls[0]?.[1];
 
-      if (cronFunction) {
+      if (cronFunction && typeof cronFunction === "function") {
         // First execution (should fail)
         await cronFunction();
         expect(consoleSpy).toHaveBeenCalledWith(
