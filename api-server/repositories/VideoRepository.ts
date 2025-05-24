@@ -1,6 +1,6 @@
-import { Video, type VideoDocument } from '../models/Video.js';
-import type { FormattedVideo } from '../cron/youtube-fetcher.js';
-import type { FilterQuery } from 'mongoose';
+import { Video, type VideoDocument } from "../models/Video.js";
+import type { FormattedVideo } from "../cron/youtube-fetcher.js";
+import type { FilterQuery } from "mongoose";
 
 // Type for video query filters
 export interface VideoFilterOptions {
@@ -19,7 +19,7 @@ export interface VideoPaginationOptions {
   page?: number;
   limit?: number;
   sortBy?: string;
-  sortDirection?: 'asc' | 'desc';
+  sortDirection?: "asc" | "desc";
 }
 
 // Type for response with pagination info
@@ -37,7 +37,9 @@ export class VideoRepository {
    * @param videoData - The video data to create or update
    * @returns The created or updated video document
    */
-  async createOrUpdate(videoData: FormattedVideo): Promise<VideoDocument | null> {
+  async createOrUpdate(
+    videoData: FormattedVideo
+  ): Promise<VideoDocument | null> {
     // Try to find an existing video with the same source and sourceId
     const filter = {
       source: videoData.source,
@@ -92,13 +94,10 @@ export class VideoRepository {
 
     // Execute bulk operation
     const result = await Video.bulkWrite(operations);
-    
-    // Return total number of modified, upserted, or matched documents
-    return (
-      (result.modifiedCount || 0) +
-      (result.upsertedCount || 0) +
-      (result.matchedCount || 0)
-    );
+
+    // Return total number of modified and upserted documents
+    // Note: Don't include matchedCount as it would double-count modified documents
+    return (result.modifiedCount || 0) + (result.upsertedCount || 0);
   }
 
   /**
@@ -116,7 +115,10 @@ export class VideoRepository {
    * @param sourceId - The ID assigned by the source platform
    * @returns The video document or null
    */
-  async findBySourceId(source: string, sourceId: string): Promise<VideoDocument | null> {
+  async findBySourceId(
+    source: string,
+    sourceId: string
+  ): Promise<VideoDocument | null> {
     return Video.findOne({ source, sourceId });
   }
 
@@ -147,57 +149,54 @@ export class VideoRepository {
 
     // Build the filter query
     const filterQuery: FilterQuery<VideoDocument> = {};
-    
+
     if (filters.source) {
       filterQuery.source = filters.source;
     }
-    
+
     if (filters.channelId) {
       filterQuery.channelId = filters.channelId;
     }
-    
+
     if (filters.categoryId) {
       filterQuery.categories = filters.categoryId;
     }
-    
+
     if (filters.fromDate) {
       filterQuery.publishedAt = { $gte: filters.fromDate };
     }
-    
+
     if (filters.toDate) {
       filterQuery.publishedAt = {
         ...filterQuery.publishedAt,
         $lte: filters.toDate,
       };
     }
-    
+
     if (filters.minViews) {
       filterQuery.viewCount = { $gte: filters.minViews };
     }
-    
+
     if (filters.minLikes) {
       filterQuery.likeCount = { $gte: filters.minLikes };
     }
-    
+
     if (filters.search) {
       // Text search on title and description
       filterQuery.$or = [
-        { title: { $regex: filters.search, $options: 'i' } },
-        { description: { $regex: filters.search, $options: 'i' } },
+        { title: { $regex: filters.search, $options: "i" } },
+        { description: { $regex: filters.search, $options: "i" } },
       ];
     }
 
     // Determine sort order
-    const sortField = paginationOptions.sortBy || 'publishedAt';
-    const sortDir = paginationOptions.sortDirection === 'asc' ? 1 : -1;
+    const sortField = paginationOptions.sortBy || "publishedAt";
+    const sortDir = paginationOptions.sortDirection === "asc" ? 1 : -1;
     const sortOptions: Record<string, 1 | -1> = { [sortField]: sortDir };
 
     // Execute query with pagination
     const [videos, totalVideos] = await Promise.all([
-      Video.find(filterQuery)
-        .sort(sortOptions)
-        .skip(skip)
-        .limit(limit),
+      Video.find(filterQuery).sort(sortOptions).skip(skip).limit(limit),
       Video.countDocuments(filterQuery),
     ]);
 
@@ -236,7 +235,10 @@ export class VideoRepository {
    * @param limit - Maximum number of videos to return
    * @returns Array of video documents
    */
-  async getVideosByCategory(categoryId: string, limit = 20): Promise<VideoDocument[]> {
+  async getVideosByCategory(
+    categoryId: string,
+    limit = 20
+  ): Promise<VideoDocument[]> {
     return Video.find({
       categories: categoryId,
     })
@@ -246,4 +248,4 @@ export class VideoRepository {
 }
 
 // Export singleton instance
-export const videoRepository = new VideoRepository(); 
+export const videoRepository = new VideoRepository();

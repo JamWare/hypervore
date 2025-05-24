@@ -3,6 +3,7 @@ import request from "supertest";
 import { app, startServer, stopServer } from "../../index.js";
 import Video from "../../models/Video.js";
 import mongoose from "mongoose";
+import { getAvailablePort, waitForPortRelease } from "../setup.js";
 
 // Define types for API responses
 interface VideoResponse {
@@ -28,9 +29,13 @@ interface PaginatedResponse<T> {
 describe("/api/videos Integration Tests", () => {
   const testVideoIds: mongoose.Types.ObjectId[] = [];
   let _server: Awaited<ReturnType<typeof startServer>>;
-  const testPort = 3002; // Use a different port for this test suite
+  let testPort: number;
 
   beforeAll(async () => {
+    // Get an available port for this test suite
+    testPort = await getAvailablePort(3002);
+    console.log(`Using port ${testPort} for videos tests`);
+
     // Start server with test port
     _server = await startServer(testPort);
 
@@ -105,6 +110,12 @@ describe("/api/videos Integration Tests", () => {
     // Stop the server
     await stopServer();
     console.log("Video test server closed.");
+
+    // Wait for port to be released
+    if (testPort) {
+      await waitForPortRelease(testPort);
+      console.log(`Port ${testPort} released`);
+    }
   });
 
   describe("GET /api/videos/:id", () => {

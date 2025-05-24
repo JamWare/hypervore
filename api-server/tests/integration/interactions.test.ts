@@ -1,22 +1,31 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import request from "supertest";
-import { app, startServer } from "../../index.js"; // Remove getServerInstance
+import { app, startServer, stopServer } from "../../index.js";
 import mongoose from "mongoose";
 import Video from "../../models/Video.js";
 import UserInteraction from "../../models/UserInteraction.js";
-import type { IUserInteraction } from "../../models/UserInteraction.js"; // Import type separately
+import type { IUserInteraction } from "../../models/UserInteraction.js";
 import type http from "http";
+import { getAvailablePort, waitForPortRelease } from "../setup.js";
 
-const api = request(app);
 const mockSessionId = "integration-test-session-123";
-const testVideoId: mongoose.Types.ObjectId = new mongoose.Types.ObjectId(); // Use const
+const testVideoId: mongoose.Types.ObjectId = new mongoose.Types.ObjectId();
 let server: http.Server;
+let testPort: number;
+let api: request.SuperTest<request.Test>;
 
 describe("/api/interactions Integration Tests", () => {
   beforeAll(async () => {
-    const startedServer = await startServer();
+    // Get an available port for this test suite
+    testPort = await getAvailablePort(3001);
+    console.log(`Using port ${testPort} for interactions tests`);
+
+    const startedServer = await startServer(testPort);
     if (!startedServer) throw new Error("Server failed to start");
-    server = startedServer; // Assign the non-null server
+    server = startedServer;
+
+    // Create API instance with the correct port
+    api = request(app);
 
     // Create a test video with all required fields
     const video = await Video.create({
@@ -40,28 +49,26 @@ describe("/api/interactions Integration Tests", () => {
     // Clean up test video and interactions (in correct order)
     await UserInteraction.deleteMany({ sessionId: mockSessionId });
     await UserInteraction.deleteMany({
-      sessionId: mockSessionId + "-ratelimit-test",
-    }); // Clean up rate limit test interactions
+      sessionId: mockSessionId + "-allow-test",
+    });
+    await UserInteraction.deleteMany({
+      sessionId: mockSessionId + "-block-test",
+    });
     await Video.findByIdAndDelete(testVideoId);
 
-    // Close server properly
-    await new Promise<void>((resolve, reject) => {
-      if (server) {
-        server.close((err) => {
-          if (err) {
-            console.error("Error closing server:", err);
-            return reject(err);
-          }
-          console.log("Test server closed successfully.");
-          resolve();
-        });
-      } else {
-        resolve(); // Resolve if server wasn't started
-      }
-    });
-    // Add a small delay to ensure the port is released
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    console.log("Test cleanup completed");
+    // Close server properly using the stopServer function
+    if (server) {
+      await stopServer();
+      console.log("Test server closed successfully.");
+    }
+
+    // Wait for port to be released
+    if (testPort) {
+      await waitForPortRelease(testPort);
+      console.log(`Port ${testPort} released`);
+    }
+
+    console.log("Interactions test cleanup completed");
   });
 
   beforeEach(async () => {
