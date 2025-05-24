@@ -21,7 +21,7 @@
           class="w-full h-full"
           allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowfullscreen
-        ></iframe>
+        />
       </div>
     </div>
 
@@ -40,7 +40,7 @@
         class="relative aspect-video group cursor-pointer"
         @click="playVideo"
       >
-        <img
+        <iframe
           class="w-full h-full object-cover"
           :src="safeVideo.thumbnail"
           :alt="safeVideo.title"
@@ -77,7 +77,7 @@
 
         <div class="flex items-center justify-between">
           <div class="flex items-center">
-            <img
+            <iframe
               class="w-8 h-8 rounded-full mr-2"
               :src="safeVideo.channelThumbnail"
               :alt="safeVideo.channelTitle"
