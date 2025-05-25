@@ -170,6 +170,7 @@
   - Add settings toggle for swipe behavior modes
   - Main goal: swipe left = OH!, swipe right = UH!, both advance to next video
   - Current behavior (swipe left = previous video, swipe right = next video)
+  - Add a button ton allow the user to get to the last video
   - Store user preference in localStorage
   - [files: components/video/VideoSwiper.vue, stores/settings.ts]
 

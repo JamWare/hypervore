@@ -99,6 +99,11 @@ interface GetTopVideosParams {
 export const apiService = {
   // Get videos with pagination and optional category filter
   getTopVideos: async (page = 1, limit = 10, category?: string) => {
+    console.log("📡 API Service: getTopVideos called with:", {
+      page,
+      limit,
+      category,
+    });
     try {
       const params: GetTopVideosParams = { page, limit };
       if (category && category !== "All") {
@@ -113,13 +118,16 @@ export const apiService = {
       console.log("📡 Formatted response:", formatted);
       return formatted;
     } catch (error) {
-      console.error("API error fetching videos:", error);
+      console.error("📡 API error fetching videos:", error);
       return { data: [], pagination: null };
     }
   },
 
-  // Record user interaction (like/dislike)
-  recordInteraction: async (videoId: string, action: "like" | "dislike") => {
+  // Record user interaction (underhyped/overhyped)
+  recordInteraction: async (
+    videoId: string,
+    action: "underhyped" | "overhyped"
+  ) => {
     try {
       const response = await apiClient.post<APIResponse>("/interactions", {
         videoId,

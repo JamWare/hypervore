@@ -93,8 +93,16 @@ const categories = ref([
 
 // Fetch initial videos when the component mounts
 onMounted(() => {
+  console.log(
+    "🏠 Index page mounted, videos.value.length:",
+    videos.value.length
+  );
+  console.log("🏠 Selected category:", selectedCategory.value);
   if (videos.value.length === 0) {
+    console.log("🏠 Calling fetchVideos...");
     fetchVideos(selectedCategory.value);
+  } else {
+    console.log("🏠 Videos already exist, skipping fetch");
   }
 });
 

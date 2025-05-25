@@ -4,6 +4,7 @@ import { apiService } from "~/services/api.service";
 import type { Video } from "~/types";
 
 export const useVideoStore = defineStore("videos", () => {
+  console.log("🏪 Video store initialized");
   const videos = ref<Video[]>([]);
   const currentPage = ref(1);
   const isLoading = ref(false);
@@ -115,7 +116,7 @@ export const useVideoStore = defineStore("videos", () => {
 
   async function recordInteraction(
     videoId: string,
-    action: "like" | "dislike"
+    action: "underhyped" | "overhyped"
   ) {
     try {
       await apiService.recordInteraction(videoId, action);
