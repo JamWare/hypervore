@@ -42,16 +42,21 @@ const apiClient = axios.create({
 });
 
 // Helper function to transform an API video to frontend Video type
-const transformVideo = (item: APIVideoResponse): Video => ({
-  id: item.youtubeId || "", // Use youtubeId as the primary ID for the frontend Video object
-  title: item.title || "",
-  thumbnail: item.thumbnail || "/images/placeholder.jpg", // Backend now sends a string URL
-  duration: typeof item.duration === "number" ? item.duration : 0, // Backend now sends a number
-  views: typeof item.views === "number" ? item.views : 0,
-  publishedAt: item.publishedAt || new Date().toISOString(),
-  channelTitle: item.channelTitle || "",
-  channelThumbnail: item.channelThumbnail || "/images/channel-placeholder.jpg",
-});
+const transformVideo = (item: APIVideoResponse): Video => {
+  const transformed = {
+    id: item.youtubeId || "", // Use youtubeId as the primary ID for the frontend Video object
+    title: item.title || "",
+    thumbnail: item.thumbnail || "/images/placeholder.jpg", // Backend now sends a string URL
+    duration: typeof item.duration === "number" ? item.duration : 0, // Backend now sends a number
+    views: typeof item.views === "number" ? item.views : 0,
+    publishedAt: item.publishedAt || new Date().toISOString(),
+    channelTitle: item.channelTitle || "",
+    channelThumbnail:
+      item.channelThumbnail || "/images/channel-placeholder.jpg",
+  };
+  console.log("🔄 Transforming video:", item.title, "->", transformed);
+  return transformed;
+};
 
 // Helper function to format the API response with proper types
 const formatResponse = (response: {
@@ -99,10 +104,14 @@ export const apiService = {
       if (category && category !== "All") {
         params.category = category;
       }
+      console.log("📡 Fetching videos with params:", params);
       const response = await apiClient.get<PaginatedResponse>("/videos", {
         params,
       });
-      return formatResponse(response);
+      console.log("📡 Raw API response:", response.data);
+      const formatted = formatResponse(response);
+      console.log("📡 Formatted response:", formatted);
+      return formatted;
     } catch (error) {
       console.error("API error fetching videos:", error);
       return { data: [], pagination: null };

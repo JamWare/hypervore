@@ -12,17 +12,30 @@ export const useVideoStore = defineStore("videos", () => {
   const currentCategory = ref<string | undefined>(undefined); // Track current category
   const videoHistory = ref<Video[]>([]); // Track video history for back navigation
   const currentVideoIndex = ref(0); // Track current position in video list
+  const isGoingBack = ref(false); // Flag to indicate if we're going back
 
   async function fetchVideos(category?: string) {
+    console.log("🏪 Store: fetchVideos called with category:", category);
+
     // If category changes, reset state
     if (category !== undefined && category !== currentCategory.value) {
+      console.log("🏪 Store: Category changed, resetting state");
       reset();
       currentCategory.value = category;
     }
 
     // Don't fetch if already loading or no more videos for the current category
-    if (isLoading.value || !hasMore.value) return;
+    if (isLoading.value || !hasMore.value) {
+      console.log(
+        "🏪 Store: Skipping fetch - isLoading:",
+        isLoading.value,
+        "hasMore:",
+        hasMore.value
+      );
+      return;
+    }
 
+    console.log("🏪 Store: Starting fetch - page:", currentPage.value);
     error.value = null; // Reset error state before new fetch
     isLoading.value = true;
 
@@ -33,12 +46,33 @@ export const useVideoStore = defineStore("videos", () => {
         currentCategory.value
       );
 
+      console.log("🏪 Store: Received response:", response);
+
       // Check if we got valid data
       if (response.data && Array.isArray(response.data)) {
+        console.log(
+          "🏪 Store: Response data is valid array with",
+          response.data.length,
+          "items"
+        );
+
         // Filter out any invalid videos
         const validVideos = response.data.filter(
           (video) =>
             video && typeof video === "object" && video.id && video.title
+        );
+
+        console.log(
+          "🏪 Store: Valid videos after filtering:",
+          validVideos.length
+        );
+        console.log(
+          "🏪 Store: Valid videos:",
+          validVideos.map((v) => ({
+            id: v.id,
+            title: v.title,
+            duration: v.duration,
+          }))
         );
 
         if (validVideos.length > 0) {
@@ -57,17 +91,25 @@ export const useVideoStore = defineStore("videos", () => {
             // If no pagination info, assume no more pages if less than limit is returned
             hasMore.value = validVideos.length === 10;
           }
+          console.log(
+            "🏪 Store: Updated videos array, total count:",
+            videos.value.length
+          );
         } else {
           hasMore.value = false;
+          console.log("🏪 Store: No valid videos found");
         }
       } else {
         hasMore.value = false;
+        console.log("🏪 Store: Invalid response format");
       }
     } catch (e) {
       error.value = e instanceof Error ? e.message : "Failed to fetch videos";
       hasMore.value = false; // Prevent further fetching on error
+      console.error("🏪 Store: Error fetching videos:", e);
     } finally {
       isLoading.value = false;
+      console.log("🏪 Store: Fetch completed");
     }
   }
 
@@ -92,6 +134,12 @@ export const useVideoStore = defineStore("videos", () => {
 
   // Add video to history when user interacts with it
   function addToHistory(video: Video) {
+    // Don't add to history if we're going back
+    if (isGoingBack.value) {
+      isGoingBack.value = false;
+      return;
+    }
+
     // Limit history to last 20 videos for performance
     if (videoHistory.value.length >= 20) {
       videoHistory.value.shift();
@@ -103,8 +151,10 @@ export const useVideoStore = defineStore("videos", () => {
   function goBack(): Video | null {
     if (videoHistory.value.length > 0) {
       const previousVideo = videoHistory.value.pop();
-      if (previousVideo && currentVideoIndex.value > 0) {
-        currentVideoIndex.value--;
+      if (previousVideo) {
+        isGoingBack.value = true;
+        // Insert the previous video at the beginning of the current videos list
+        videos.value.unshift(previousVideo);
         return previousVideo;
       }
     }
@@ -138,6 +188,7 @@ export const useVideoStore = defineStore("videos", () => {
     error.value = null;
     videoHistory.value = [];
     currentVideoIndex.value = 0;
+    isGoingBack.value = false;
     // currentCategory.value = undefined // Keep the current category when resetting for new fetch
   }
 
@@ -156,5 +207,6 @@ export const useVideoStore = defineStore("videos", () => {
     currentCategory, // Expose current category
     videoHistory,
     currentVideoIndex,
+    isGoingBack,
   };
 });

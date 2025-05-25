@@ -7,7 +7,12 @@ import mongoose from "mongoose";
 function _parseISO8601Duration(
   durationString: string | undefined | null | number
 ): number {
+  // If it's already a number, return it
+  if (typeof durationString === "number") return durationString;
+
+  // If it's not a string or is empty, return 0
   if (typeof durationString !== "string" || !durationString) return 0;
+
   // Regex to capture H, M, S components from ISO 8601 duration (e.g., PT1H2M3S)
   const match = durationString.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
   if (!match) return 0;
@@ -86,7 +91,7 @@ export const videosController = {
           thumbnail: thumb.high || thumb.medium || thumb.default || "", // Provide a single thumbnail URL
           videoUrl: video.videoUrl,
           embeddable: video.embeddable,
-          duration: video.duration as number, // Use duration directly as it's expected to be a number
+          duration: _parseISO8601Duration(video.duration), // Convert duration to seconds
           commentCount: video.commentCount,
           categories: video.categories,
         };
@@ -147,7 +152,7 @@ export const videosController = {
         thumbnail: thumb.high || thumb.medium || thumb.default || "",
         videoUrl: video.videoUrl,
         embeddable: video.embeddable,
-        duration: video.duration as number, // Use duration directly as it's expected to be a number
+        duration: _parseISO8601Duration(video.duration), // Convert duration to seconds
         commentCount: video.commentCount,
         categories: video.categories,
       };

@@ -55,7 +55,8 @@
         perSlideRotate: 0,
         slideShadows: false,
       }"
-      :grab-cursor="true"
+      :grab-cursor="false"
+      :allow-touch-move="false"
       :resistance="false"
       :threshold="5"
       class="h-full"
@@ -181,7 +182,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed } from "vue";
+import { ref, watch, computed, nextTick } from "vue";
 import { Swiper, SwiperSlide } from "swiper/vue";
 import { Virtual, EffectCards } from "swiper/modules";
 import type { Swiper as SwiperType } from "swiper/types";
@@ -212,14 +213,37 @@ const { settings } = storeToRefs(settingsStore);
 
 // Filter out invalid videos
 const validVideos = computed(() => {
-  return props.videos.filter(
-    (video) =>
+  console.log("📹 Raw videos from props:", props.videos);
+
+  const filtered = props.videos.filter((video) => {
+    const isValid =
       video &&
       typeof video === "object" &&
       video.id &&
       video.title &&
-      typeof video.duration === "number"
+      typeof video.duration === "number";
+
+    if (!isValid) {
+      console.log("❌ Invalid video:", {
+        video,
+        hasVideo: !!video,
+        isObject: typeof video === "object",
+        hasId: !!(video && video.id),
+        hasTitle: !!(video && video.title),
+        durationIsNumber: !!(video && typeof video.duration === "number"),
+        actualDuration: video && video.duration,
+        durationType: video && typeof video.duration,
+      });
+    }
+
+    return isValid;
+  });
+
+  console.log(
+    `📹 Valid videos count: ${filtered.length}`,
+    filtered.map((v) => v.title)
   );
+  return filtered;
 });
 
 const swiper = ref<SwiperType>();
@@ -230,33 +254,51 @@ const swipeProgress = ref(0);
 
 // Initialize swipe gesture handling
 const { isSwiping } = useSwipeGesture(swiperContainer, {
-  threshold: 50,
+  threshold: 80, // Increased threshold for more deliberate swipes
+  timeout: 800, // Increased timeout for better gesture recognition
   onSwipeStart: () => {
+    console.log("👆 Swipe started");
     isDragging.value = true;
   },
   onSwipeMove: (p) => {
     swipeProgress.value = p;
     swipeDirection.value = p > 0 ? "right" : "left";
+    console.log(
+      `👆 Swipe progress: ${p.toFixed(2)}, direction: ${swipeDirection.value}`
+    );
   },
   onSwipeEnd: () => {
+    console.log("👆 Swipe ended");
     isDragging.value = false;
     swipeProgress.value = 0;
     swipeDirection.value = null;
   },
   onSwipeLeft: () => {
     const activeIndex = swiper.value?.activeIndex ?? 0;
+    console.log(`👈 Swipe LEFT detected! Active index: ${activeIndex}`);
     if (validVideos.value[activeIndex]) {
-      // In prediction mode: left = OH! (overhyped)
-      // In navigation mode: left = dislike & advance (same as overhyped)
+      console.log(
+        "🔴 Triggering OH! (Overhyped) for:",
+        validVideos.value[activeIndex].title
+      );
+      // Left swipe = OH! (overhyped) - content has peaked
       handleOverhyped(validVideos.value[activeIndex]);
+    } else {
+      console.log("❌ No valid video at active index");
     }
   },
   onSwipeRight: () => {
     const activeIndex = swiper.value?.activeIndex ?? 0;
+    console.log(`👉 Swipe RIGHT detected! Active index: ${activeIndex}`);
     if (validVideos.value[activeIndex]) {
-      // In prediction mode: right = UH! (underhyped)
-      // In navigation mode: right = like & advance (same as underhyped)
+      console.log(
+        "🟢 Triggering UH! (Underhyped) for:",
+        validVideos.value[activeIndex].title
+      );
+      // Right swipe = UH! (underhyped) - content will gain traction
       handleUnderhyped(validVideos.value[activeIndex]);
+    } else {
+      console.log("❌ No valid video at active index");
     }
   },
 });
@@ -278,19 +320,39 @@ const onSlideChange = () => {
 };
 
 const handleUnderhyped = (video: Video) => {
+  console.log("🟢 UH! (Underhyped) - Video will gain traction:", video.title);
   emit("underhyped", video);
   // In both modes, advance to next video after prediction/interaction
-  swiper.value?.slideNext();
+  nextTick(() => {
+    if (swiper.value) {
+      console.log("📱 Advancing to next video...");
+      swiper.value.slideNext();
+    }
+  });
 };
 
 const handleOverhyped = (video: Video) => {
+  console.log("🔴 OH! (Overhyped) - Video has peaked:", video.title);
   emit("overhyped", video);
   // In both modes, advance to next video after prediction/interaction
-  swiper.value?.slideNext();
+  nextTick(() => {
+    if (swiper.value) {
+      console.log("📱 Advancing to next video...");
+      swiper.value.slideNext();
+    }
+  });
 };
 
 const handleGoBack = () => {
+  console.log("Back button clicked");
   emit("goBack");
+  // After going back, the previous video should be at index 0
+  // So we need to slide to the first slide
+  nextTick(() => {
+    if (swiper.value) {
+      swiper.value.slideTo(0, 300); // Slide to first video with animation
+    }
+  });
 };
 </script>
 
