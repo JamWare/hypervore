@@ -1,5 +1,7 @@
-import UserInteraction, { type IUserInteraction } from '../models/UserInteraction.js';
-import type { FilterQuery } from 'mongoose';
+import UserInteraction, {
+  type IUserInteraction,
+} from "../models/UserInteraction.js";
+import type { FilterQuery } from "mongoose";
 
 export class UserInteractionRepository {
   /**
@@ -12,7 +14,7 @@ export class UserInteractionRepository {
    */
   async recordInteraction(
     videoId: string,
-    action: 'like' | 'dislike' | 'skip' | 'view',
+    action: "underhyped" | "overhyped" | "skip" | "view",
     userId?: string,
     ipAddress?: string
   ): Promise<IUserInteraction> {
@@ -24,13 +26,13 @@ export class UserInteractionRepository {
       ipAddress,
     };
 
-    // For like/dislike actions, we want to ensure a user can only perform one action
-    // This means removing any existing like/dislike before adding a new one
-    if (action === 'like' || action === 'dislike') {
+    // For underhyped/overhyped actions, we want to ensure a user can only perform one action
+    // This means removing any existing underhyped/overhyped before adding a new one
+    if (action === "underhyped" || action === "overhyped") {
       // Create a filter to find existing contradictory interactions
       const filter: FilterQuery<IUserInteraction> = {
         videoId,
-        action: { $in: ['like', 'dislike'] },
+        action: { $in: ["underhyped", "overhyped"] },
       };
 
       // Add user identifier to filter
@@ -39,7 +41,7 @@ export class UserInteractionRepository {
       } else if (ipAddress) {
         filter.ipAddress = ipAddress;
       } else {
-        throw new Error('Either userId or ipAddress must be provided');
+        throw new Error("Either userId or ipAddress must be provided");
       }
 
       // Remove existing contradictory interactions
@@ -57,31 +59,31 @@ export class UserInteractionRepository {
    * @returns Object with counts of each interaction type
    */
   async getInteractionsForVideo(videoId: string): Promise<{
-    likes: number;
-    dislikes: number;
+    underhypeds: number;
+    overhypeds: number;
     views: number;
     skips: number;
   }> {
     // Use aggregation to count interactions by type
     const aggregationResult = await UserInteraction.aggregate([
       { $match: { videoId: videoId } },
-      { $group: { _id: '$action', count: { $sum: 1 } } },
+      { $group: { _id: "$action", count: { $sum: 1 } } },
     ]);
 
     // Initialize counts
     const result = {
-      likes: 0,
-      dislikes: 0,
+      underhypeds: 0,
+      overhypeds: 0,
       views: 0,
       skips: 0,
     };
 
     // Populate counts from aggregation result
     aggregationResult.forEach((item) => {
-      if (item._id === 'like') result.likes = item.count;
-      else if (item._id === 'dislike') result.dislikes = item.count;
-      else if (item._id === 'view') result.views = item.count;
-      else if (item._id === 'skip') result.skips = item.count;
+      if (item._id === "underhyped") result.underhypeds = item.count;
+      else if (item._id === "overhyped") result.overhypeds = item.count;
+      else if (item._id === "view") result.views = item.count;
+      else if (item._id === "skip") result.skips = item.count;
     });
 
     return result;
@@ -97,8 +99,8 @@ export class UserInteractionRepository {
     videoId: string,
     userId: string
   ): Promise<{
-    liked: boolean;
-    disliked: boolean;
+    underhypedd: boolean;
+    overhypedd: boolean;
     viewed: boolean;
   }> {
     // Find all interactions for this user and video
@@ -109,15 +111,17 @@ export class UserInteractionRepository {
 
     // Initialize result
     const result = {
-      liked: false,
-      disliked: false,
+      underhypedd: false,
+      overhypedd: false,
       viewed: false,
     };
 
     // Populate result from interactions
     interactions.forEach((interaction) => {
-      if (interaction.interactionType === 'like') result.liked = true;
-      else if (interaction.interactionType === 'dislike') result.disliked = true;
+      if (interaction.interactionType === "underhyped")
+        result.underhypedd = true;
+      else if (interaction.interactionType === "overhyped")
+        result.overhypedd = true;
     });
 
     return result;
@@ -134,31 +138,37 @@ export class UserInteractionRepository {
   }
 
   /**
-   * Find videos most liked by a specific user
+   * Find videos most underhypedd by a specific user
    * @param userId - The user ID
    * @param limit - Maximum number of interactions to return
    * @returns Array of interaction documents
    */
-  async findUserLikedVideos(userId: string, limit = 20): Promise<IUserInteraction[]> {
+  async findUserunderhypeddVideos(
+    userId: string,
+    limit = 20
+  ): Promise<IUserInteraction[]> {
     return UserInteraction.find({
       userId,
-      action: 'like',
+      action: "underhyped",
     })
       .sort({ createdAt: -1 })
       .limit(limit)
-      .populate('videoId'); // This will populate the video details
+      .populate("videoId"); // This will populate the video details
   }
 
   /**
-   * Find users who liked a specific video
+   * Find users who underhypedd a specific video
    * @param videoId - The MongoDB ID of the video
    * @param limit - Maximum number of interactions to return
    * @returns Array of interaction documents
    */
-  async findUsersWhoLikedVideo(videoId: string, limit = 20): Promise<IUserInteraction[]> {
+  async findUsersWhounderhypeddVideo(
+    videoId: string,
+    limit = 20
+  ): Promise<IUserInteraction[]> {
     return UserInteraction.find({
       videoId,
-      action: 'like',
+      action: "underhyped",
     })
       .sort({ createdAt: -1 })
       .limit(limit);
@@ -166,4 +176,4 @@ export class UserInteractionRepository {
 }
 
 // Export singleton instance
-export const userInteractionRepository = new UserInteractionRepository(); 
+export const userInteractionRepository = new UserInteractionRepository();
