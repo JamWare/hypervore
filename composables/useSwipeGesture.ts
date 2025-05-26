@@ -6,6 +6,8 @@ interface SwipeOptions {
   timeout?: number; // maximum time for a swipe
   onSwipeLeft?: () => void;
   onSwipeRight?: () => void;
+  onSwipeUp?: () => void;
+  onSwipeDown?: () => void;
   onSwipeStart?: () => void;
   onSwipeMove?: (progress: number) => void;
   onSwipeEnd?: () => void;
@@ -20,6 +22,8 @@ export function useSwipeGesture(
     timeout = 500,
     onSwipeLeft,
     onSwipeRight,
+    onSwipeUp,
+    onSwipeDown,
     onSwipeStart,
     onSwipeMove,
     onSwipeEnd,
@@ -29,6 +33,7 @@ export function useSwipeGesture(
   const startY = ref(0);
   const startTime = ref(0);
   const currentX = ref(0);
+  const currentY = ref(0);
   const isSwiping = ref(false);
   const isMouseDown = ref(false);
 
@@ -37,6 +42,7 @@ export function useSwipeGesture(
     startX.value = clientX;
     startY.value = clientY;
     currentX.value = clientX;
+    currentY.value = clientY;
     startTime.value = Date.now();
     isSwiping.value = true;
     onSwipeStart?.();
@@ -46,6 +52,7 @@ export function useSwipeGesture(
   const handleMove = (
     clientX: number,
     clientY: number,
+    event?: Event,
     preventDefault = true
   ) => {
     if (!isSwiping.value) return;
@@ -53,23 +60,16 @@ export function useSwipeGesture(
     const deltaX = clientX - startX.value;
     const deltaY = clientY - startY.value;
 
-    // If vertical scrolling is detected, stop the swipe
-    if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 20) {
-      isSwiping.value = false;
-      isMouseDown.value = false;
-      onSwipeEnd?.();
-      return;
-    }
-
-    // Only proceed if horizontal movement is significant
-    if (Math.abs(deltaX) > 10) {
+    // Only proceed if movement is significant
+    if (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10) {
       currentX.value = clientX;
+      currentY.value = clientY;
       const progress = deltaX / window.innerWidth;
       onSwipeMove?.(progress);
 
-      if (preventDefault) {
-        // Only prevent default for significant horizontal movement
-        event?.preventDefault?.();
+      if (preventDefault && event) {
+        // Only prevent default for significant movement
+        event.preventDefault();
       }
     }
   };
@@ -79,13 +79,30 @@ export function useSwipeGesture(
     if (!isSwiping.value) return;
 
     const deltaX = currentX.value - startX.value;
+    const deltaY = startY.value - currentY.value; // Inverted for natural up/down
     const deltaTime = Date.now() - startTime.value;
 
-    if (deltaTime <= timeout && Math.abs(deltaX) >= threshold) {
-      if (deltaX > 0) {
-        onSwipeRight?.();
-      } else {
-        onSwipeLeft?.();
+    if (deltaTime <= timeout) {
+      const absX = Math.abs(deltaX);
+      const absY = Math.abs(deltaY);
+
+      if (absX >= threshold || absY >= threshold) {
+        // Determine if it's primarily horizontal or vertical
+        if (absX > absY) {
+          // Horizontal swipe
+          if (deltaX > 0) {
+            onSwipeRight?.();
+          } else {
+            onSwipeLeft?.();
+          }
+        } else {
+          // Vertical swipe
+          if (deltaY > 0) {
+            onSwipeUp?.();
+          } else {
+            onSwipeDown?.();
+          }
+        }
       }
     }
 
@@ -102,7 +119,7 @@ export function useSwipeGesture(
 
   const handleTouchMove = (e: TouchEvent) => {
     const touch = e.touches[0];
-    handleMove(touch.clientX, touch.clientY, true);
+    handleMove(touch.clientX, touch.clientY, e, true);
   };
 
   const handleTouchEnd = () => {
@@ -117,7 +134,7 @@ export function useSwipeGesture(
 
   const handleMouseMove = (e: MouseEvent) => {
     if (!isMouseDown.value) return;
-    handleMove(e.clientX, e.clientY, false);
+    handleMove(e.clientX, e.clientY, e, false);
   };
 
   const handleMouseUp = () => {

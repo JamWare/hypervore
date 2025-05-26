@@ -1,24 +1,44 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { ref, computed } from "vue";
 
 export type SwipeMode = "prediction" | "navigation";
+export type DownSwipeAction = "share" | "save" | "report" | "notInterested";
+export type VideoQuality = "auto" | "high" | "medium" | "low";
+export type Theme = "dark" | "light" | "system";
 
-export interface SwipeSettings {
-  mode: SwipeMode;
+export interface Settings {
+  swipeMode: SwipeMode;
+  downSwipeAction: DownSwipeAction;
   hapticFeedback: boolean;
+  autoPlay: boolean;
+  videoQuality: VideoQuality;
+  theme: Theme;
   showSwipeHints: boolean;
 }
 
 export const useSettingsStore = defineStore("settings", () => {
   // Default settings
-  const defaultSettings: SwipeSettings = {
-    mode: "prediction", // Mode 1: left = OH!, right = UH!, both advance to next video
+  const defaultSettings: Settings = {
+    swipeMode: "prediction", // Default to the new prediction mode
+    downSwipeAction: "share",
     hapticFeedback: true,
+    autoPlay: true,
+    videoQuality: "auto",
+    theme: "dark",
     showSwipeHints: true,
   };
 
   // Reactive settings state
-  const settings = ref<SwipeSettings>({ ...defaultSettings });
+  const settings = ref<Settings>({ ...defaultSettings });
+
+  // Computed getters
+  const isPredictionMode = computed(
+    () => settings.value.swipeMode === "prediction"
+  );
+  const isNavigationMode = computed(
+    () => settings.value.swipeMode === "navigation"
+  );
+  const isHapticEnabled = computed(() => settings.value.hapticFeedback);
 
   // Load settings from localStorage on initialization
   const loadSettings = () => {
@@ -57,7 +77,20 @@ export const useSettingsStore = defineStore("settings", () => {
 
   // Update swipe mode
   const setSwipeMode = (mode: SwipeMode) => {
-    settings.value.mode = mode;
+    settings.value.swipeMode = mode;
+    saveSettings();
+
+    // Emit event for components to react to mode change
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("swipe-mode-changed", { detail: mode })
+      );
+    }
+  };
+
+  // Set down swipe action
+  const setDownSwipeAction = (action: DownSwipeAction) => {
+    settings.value.downSwipeAction = action;
     saveSettings();
   };
 
@@ -65,6 +98,36 @@ export const useSettingsStore = defineStore("settings", () => {
   const toggleHapticFeedback = () => {
     settings.value.hapticFeedback = !settings.value.hapticFeedback;
     saveSettings();
+  };
+
+  // Set video quality
+  const setVideoQuality = (quality: VideoQuality) => {
+    settings.value.videoQuality = quality;
+    saveSettings();
+  };
+
+  // Set theme
+  const setTheme = (theme: Theme) => {
+    settings.value.theme = theme;
+    saveSettings();
+    applyTheme();
+  };
+
+  // Apply theme to document
+  const applyTheme = () => {
+    if (typeof window !== "undefined") {
+      if (settings.value.theme === "system") {
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)"
+        ).matches;
+        document.documentElement.classList.toggle("dark", prefersDark);
+      } else {
+        document.documentElement.classList.toggle(
+          "dark",
+          settings.value.theme === "dark"
+        );
+      }
+    }
   };
 
   // Toggle swipe hints
@@ -77,18 +140,27 @@ export const useSettingsStore = defineStore("settings", () => {
   const resetSettings = () => {
     settings.value = { ...defaultSettings };
     saveSettings();
+    applyTheme();
   };
 
   // Initialize settings on store creation
   loadSettings();
+  applyTheme();
 
   return {
     settings,
+    isPredictionMode,
+    isNavigationMode,
+    isHapticEnabled,
     setSwipeMode,
+    setDownSwipeAction,
     toggleHapticFeedback,
+    setVideoQuality,
+    setTheme,
     toggleSwipeHints,
     resetSettings,
     loadSettings,
     saveSettings,
+    applyTheme,
   };
 });
