@@ -54,18 +54,24 @@
 
       <!-- Enhanced Side Swipe Indicators - Outside the cards stack -->
       <div
-        v-if="swipeState.isDragging"
+        v-if="swipeState.isDragging || swipeState.swipeDirection"
         class="absolute inset-0 pointer-events-none z-50"
       >
         <!-- Left side - OH! indicator with enhanced effects -->
         <div
           v-if="swipeState.swipeDirection === 'left'"
-          class="absolute top-1/2 left-4 -translate-y-1/2"
+          class="absolute top-1/2 left-4 -translate-y-1/2 indicator-container"
+          :class="{
+            'fade-out':
+              swipeState.isFadingOut && swipeState.swipeDirection === 'left',
+          }"
           :style="{
             transform: `translateY(-50%) scale(${
-              0.8 + Math.abs(swipeState.swipeProgress) * 1.2
+              1.5 + Math.abs(swipeState.swipeProgress) * 2.5
             }) rotate(${Math.abs(swipeState.swipeProgress) * 25}deg)`,
-            opacity: Math.min(Math.abs(swipeState.swipeProgress) * 3, 1),
+            opacity: swipeState.isDragging
+              ? Math.min(Math.abs(swipeState.swipeProgress) * 4 + 0.3, 0.95)
+              : 0.95,
           }"
         >
           <!-- Glow effect background -->
@@ -105,12 +111,18 @@
         <!-- Right side - UH! indicator with enhanced effects -->
         <div
           v-if="swipeState.swipeDirection === 'right'"
-          class="absolute top-1/2 right-4 -translate-y-1/2"
+          class="absolute top-1/2 right-4 -translate-y-1/2 indicator-container"
+          :class="{
+            'fade-out':
+              swipeState.isFadingOut && swipeState.swipeDirection === 'right',
+          }"
           :style="{
             transform: `translateY(-50%) scale(${
-              0.8 + Math.abs(swipeState.swipeProgress) * 1.2
+              1.5 + Math.abs(swipeState.swipeProgress) * 2.5
             }) rotate(${-Math.abs(swipeState.swipeProgress) * 25}deg)`,
-            opacity: Math.min(Math.abs(swipeState.swipeProgress) * 3, 1),
+            opacity: swipeState.isDragging
+              ? Math.min(Math.abs(swipeState.swipeProgress) * 4 + 0.3, 0.95)
+              : 0.95,
           }"
         >
           <!-- Glow effect background -->
@@ -198,6 +210,7 @@ const swipeState = ref({
   dragDirection: null as "left" | "right" | "up" | "down" | null,
   dragX: 0,
   dragY: 0,
+  isFadingOut: false,
 });
 
 // Fetch initial videos when the component mounts
@@ -262,7 +275,35 @@ const handleSwipeStateChange = (state: {
   dragX: number;
   dragY: number;
 }) => {
-  swipeState.value = state;
+  // If starting a new drag, reset fade-out state
+  if (state.isDragging && !swipeState.value.isDragging) {
+    swipeState.value.isFadingOut = false;
+  }
+
+  // Update state while preserving isFadingOut if not starting new drag
+  swipeState.value = {
+    ...state,
+    isFadingOut: state.isDragging ? false : swipeState.value.isFadingOut,
+  };
+
+  // If dragging just ended, start extended fade-out sequence
+  if (!state.isDragging && state.swipeDirection) {
+    // First, keep the indicator visible for a longer moment to show the selection
+    setTimeout(() => {
+      // Start the fade-out animation
+      if (!swipeState.value.isDragging) {
+        swipeState.value.isFadingOut = true;
+      }
+    }, 1000); // Increased from 600ms to 1000ms for better visibility
+
+    // Then clear everything after the full fade-out completes
+    setTimeout(() => {
+      if (!swipeState.value.isDragging) {
+        swipeState.value.swipeDirection = null;
+        swipeState.value.isFadingOut = false;
+      }
+    }, 3500); // Increased total time: 1000ms + 2500ms fade = 3500ms
+  }
 };
 </script>
 
@@ -276,16 +317,25 @@ body,
   padding: 0;
 }
 
+/* Indicator Container */
+.indicator-container {
+  transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+}
+
+.indicator-container.fade-out {
+  animation: fade-out-indicator 2.5s ease-out forwards;
+}
+
 /* Enhanced Side Bubble Indicators */
 .side-bubble {
   display: inline-block;
-  padding: 12px 24px;
+  padding: 16px 32px;
   font-weight: 900;
-  font-size: 24px;
-  border-radius: 20px;
+  font-size: 32px;
+  border-radius: 25px;
   position: relative;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(15px);
   transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
   overflow: visible;
   z-index: 10;
@@ -411,6 +461,41 @@ body,
 }
 
 /* Enhanced Animations */
+@keyframes fade-out-indicator {
+  0% {
+    opacity: 0.95;
+    transform: translateY(-50%) scale(4);
+  }
+  20% {
+    opacity: 0.92;
+    transform: translateY(-50%) scale(3.9);
+  }
+  40% {
+    opacity: 0.85;
+    transform: translateY(-50%) scale(3.5);
+  }
+  60% {
+    opacity: 0.7;
+    transform: translateY(-50%) scale(2.8);
+  }
+  75% {
+    opacity: 0.5;
+    transform: translateY(-50%) scale(2);
+  }
+  85% {
+    opacity: 0.3;
+    transform: translateY(-50%) scale(1.5);
+  }
+  95% {
+    opacity: 0.1;
+    transform: translateY(-50%) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50%) scale(1);
+  }
+}
+
 @keyframes enhanced-bubble-entrance {
   0% {
     transform: scale(0.3) rotate(-180deg);
@@ -502,23 +587,10 @@ body,
 /* Desktop enhancements */
 @media (min-width: 768px) {
   .side-bubble {
-    padding: 16px 32px;
-    font-size: 32px;
-    border-radius: 25px;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
-  }
-
-  .particle {
-    width: 10px;
-    height: 10px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .side-bubble {
     padding: 20px 40px;
-    font-size: 36px;
+    font-size: 40px;
     border-radius: 30px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
   }
 
   .particle {
@@ -527,11 +599,12 @@ body,
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .side-bubble {
-    padding: 24px 48px;
-    font-size: 40px;
+    padding: 28px 56px;
+    font-size: 48px;
     border-radius: 35px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
   }
 
   .particle {
@@ -540,13 +613,28 @@ body,
   }
 }
 
+@media (min-width: 1280px) {
+  .side-bubble {
+    padding: 32px 64px;
+    font-size: 56px;
+    border-radius: 40px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+  }
+
+  .particle {
+    width: 16px;
+    height: 16px;
+  }
+}
+
 /* Mobile Responsive Enhancements */
 @media (max-width: 768px) {
   /* Mobile-specific bubble adjustments */
   .side-bubble {
-    font-size: 20px;
-    padding: 10px 20px;
-    border-radius: 15px;
+    font-size: 28px;
+    padding: 14px 28px;
+    border-radius: 20px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
   }
 
   /* Reduce particle effects on mobile for performance */
@@ -556,9 +644,9 @@ body,
 
   /* Simplify glow effects on mobile */
   .indicator-glow {
-    filter: blur(10px);
-    width: 150%;
-    height: 150%;
+    filter: blur(15px);
+    width: 180%;
+    height: 180%;
   }
 }
 </style>

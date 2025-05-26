@@ -173,19 +173,30 @@ const { isSwiping } = useSwipeGesture(swiperContainer, {
   onSwipeEnd: () => {
     console.log("👆 Swipe ended");
     isDragging.value = false;
+
+    // Preserve swipe direction for fade-out animation
+    const currentSwipeDirection = swipeDirection.value;
+    const currentDragDirection = dragDirection.value;
+
+    // Reset progress and drag values but keep direction for animation
     swipeProgress.value = 0;
-    swipeDirection.value = null;
     dragX.value = 0;
     dragY.value = 0;
-    dragDirection.value = null;
+
     emit("swipeStateChange", {
       isDragging: false,
-      swipeDirection: null,
+      swipeDirection: currentSwipeDirection, // Keep direction for fade-out
       swipeProgress: 0,
-      dragDirection: null,
+      dragDirection: currentDragDirection, // Keep drag direction for fade-out
       dragX: 0,
       dragY: 0,
     });
+
+    // Reset local direction values after a delay to allow for fade-out
+    setTimeout(() => {
+      swipeDirection.value = null;
+      dragDirection.value = null;
+    }, 3600); // Allow time for complete fade-out sequence (3500ms + 100ms buffer)
   },
   onSwipeLeft: () => {
     console.log(`👈 Swipe LEFT detected! Current index: ${currentIndex.value}`);
@@ -305,6 +316,7 @@ const getCardStyle = (index: number) => {
 
 // Navigation functions
 const advanceToNext = () => {
+  // Increased delay to allow for better fade-out animation
   setTimeout(() => {
     currentIndex.value++;
     resetDrag();
@@ -312,7 +324,7 @@ const advanceToNext = () => {
     if (currentIndex.value >= validVideos.value.length - 3) {
       emit("loadMore");
     }
-  }, 300);
+  }, 800); // Increased from 300ms to 800ms for smoother transition
 };
 
 const goToPrevious = () => {
