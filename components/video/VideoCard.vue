@@ -62,7 +62,7 @@
 
       <!-- Content -->
       <div class="p-4">
-        <h3 class="text-lg font-semibold line-clamp-2 mb-2">
+        <h3 class="text-lg font-semibold line-clamp-2 mb-2 text-gray-900">
           {{ safeVideo.title }}
         </h3>
 
@@ -83,7 +83,7 @@
               :alt="safeVideo.channelTitle"
               @error="handleChannelImageError"
             />
-            <span class="text-sm font-medium">{{
+            <span class="text-sm font-medium text-gray-700">{{
               safeVideo.channelTitle
             }}</span>
           </div>
