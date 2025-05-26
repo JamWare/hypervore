@@ -30,150 +30,6 @@
       </div>
     </div>
 
-    <!-- Enhanced Side Swipe Indicators -->
-    <div v-if="isDragging" class="absolute inset-0 pointer-events-none z-50">
-      <!-- Left side - OH! indicator with enhanced effects -->
-      <div
-        v-if="swipeDirection === 'left'"
-        class="absolute top-1/2 -translate-y-1/2 indicator-left"
-        :style="{
-          transform: `translateY(-50%) scale(${
-            0.8 + Math.abs(swipeProgress) * 1.2
-          }) rotate(${Math.abs(swipeProgress) * 25}deg)`,
-          opacity: Math.min(Math.abs(swipeProgress) * 3, 1),
-        }"
-      >
-        <!-- Glow effect background -->
-        <div
-          class="indicator-glow oh-glow"
-          :style="{ opacity: Math.abs(swipeProgress) * 0.8 }"
-        ></div>
-
-        <!-- Main bubble -->
-        <div class="side-bubble oh-bubble enhanced-bubble">
-          <span class="bubble-text">
-            {{ settings.swipeMode === "prediction" ? "OH!" : "DISLIKE" }}
-          </span>
-
-          <!-- Particle effects -->
-          <div class="particles-container">
-            <div
-              v-for="i in 6"
-              :key="i"
-              class="particle oh-particle"
-              :style="{
-                animationDelay: `${i * 0.1}s`,
-                opacity: Math.abs(swipeProgress),
-              }"
-            ></div>
-          </div>
-        </div>
-
-        <!-- Ripple effect -->
-        <div
-          class="ripple-effect oh-ripple"
-          :style="{
-            transform: `scale(${Math.abs(swipeProgress) * 2})`,
-            opacity: Math.abs(swipeProgress) * 0.3,
-          }"
-        ></div>
-      </div>
-
-      <!-- Right side - UH! indicator with enhanced effects -->
-      <div
-        v-if="swipeDirection === 'right'"
-        class="absolute top-1/2 -translate-y-1/2 indicator-right"
-        :style="{
-          transform: `translateY(-50%) scale(${
-            0.8 + Math.abs(swipeProgress) * 1.2
-          }) rotate(${-Math.abs(swipeProgress) * 25}deg)`,
-          opacity: Math.min(Math.abs(swipeProgress) * 3, 1),
-        }"
-      >
-        <!-- Glow effect background -->
-        <div
-          class="indicator-glow uh-glow"
-          :style="{ opacity: Math.abs(swipeProgress) * 0.8 }"
-        ></div>
-
-        <!-- Main bubble -->
-        <div class="side-bubble uh-bubble enhanced-bubble">
-          <span class="bubble-text">
-            {{ settings.swipeMode === "prediction" ? "UH!" : "LIKE" }}
-          </span>
-
-          <!-- Particle effects -->
-          <div class="particles-container">
-            <div
-              v-for="i in 6"
-              :key="i"
-              class="particle uh-particle"
-              :style="{
-                animationDelay: `${i * 0.1}s`,
-                opacity: Math.abs(swipeProgress),
-              }"
-            ></div>
-          </div>
-        </div>
-
-        <!-- Ripple effect -->
-        <div
-          class="ripple-effect uh-ripple"
-          :style="{
-            transform: `scale(${Math.abs(swipeProgress) * 2})`,
-            opacity: Math.abs(swipeProgress) * 0.3,
-          }"
-        ></div>
-      </div>
-
-      <!-- Top - HyperLike indicator with enhanced effects -->
-      <div
-        v-if="dragDirection === 'up'"
-        class="absolute top-8 left-1/2 -translate-x-1/2"
-        :style="{
-          transform: `translateX(-50%) scale(${
-            0.8 + Math.abs(dragY) / 80
-          }) rotate(${Math.abs(dragY) * 0.2}deg)`,
-          opacity: Math.min(Math.abs(dragY) / 80, 1),
-        }"
-      >
-        <!-- Glow effect background -->
-        <div
-          class="indicator-glow hyperlike-glow"
-          :style="{ opacity: Math.abs(dragY) / 100 }"
-        ></div>
-
-        <!-- Main bubble -->
-        <div class="side-bubble hyperlike-bubble enhanced-bubble">
-          <span class="bubble-text">💖</span>
-
-          <!-- Heart particles -->
-          <div class="particles-container">
-            <div
-              v-for="i in 8"
-              :key="i"
-              class="particle heart-particle"
-              :style="{
-                animationDelay: `${i * 0.15}s`,
-                opacity: Math.abs(dragY) / 100,
-              }"
-            >
-              💖
-            </div>
-          </div>
-        </div>
-
-        <!-- Ripple effect -->
-        <div
-          class="ripple-effect hyperlike-ripple"
-          :style="{
-            transform: `scale(${Math.abs(dragY) / 50})`,
-            opacity: Math.abs(dragY) / 150,
-          }"
-        ></div>
-      </div>
-    </div>
-
     <!-- Back Button -->
     <BackButton
       :can-go-back="canGoBack"
@@ -214,7 +70,13 @@ const props = withDefaults(defineProps<Props>(), {
   canGoBack: false,
 });
 
-const emit = defineEmits(["underhyped", "overhyped", "loadMore", "goBack"]);
+const emit = defineEmits([
+  "underhyped",
+  "overhyped",
+  "loadMore",
+  "goBack",
+  "swipeStateChange",
+]);
 
 // Store instances
 const settingsStore = useSettingsStore();
@@ -282,6 +144,14 @@ const { isSwiping } = useSwipeGesture(swiperContainer, {
   onSwipeStart: () => {
     console.log("👆 Swipe started");
     isDragging.value = true;
+    emit("swipeStateChange", {
+      isDragging: true,
+      swipeDirection: null,
+      swipeProgress: 0,
+      dragDirection: null,
+      dragX: 0,
+      dragY: 0,
+    });
   },
   onSwipeMove: (p) => {
     swipeProgress.value = p;
@@ -291,6 +161,14 @@ const { isSwiping } = useSwipeGesture(swiperContainer, {
     console.log(
       `👆 Swipe progress: ${p.toFixed(2)}, direction: ${swipeDirection.value}`
     );
+    emit("swipeStateChange", {
+      isDragging: true,
+      swipeDirection: swipeDirection.value,
+      swipeProgress: p,
+      dragDirection: dragDirection.value,
+      dragX: dragX.value,
+      dragY: dragY.value,
+    });
   },
   onSwipeEnd: () => {
     console.log("👆 Swipe ended");
@@ -300,6 +178,14 @@ const { isSwiping } = useSwipeGesture(swiperContainer, {
     dragX.value = 0;
     dragY.value = 0;
     dragDirection.value = null;
+    emit("swipeStateChange", {
+      isDragging: false,
+      swipeDirection: null,
+      swipeProgress: 0,
+      dragDirection: null,
+      dragX: 0,
+      dragY: 0,
+    });
   },
   onSwipeLeft: () => {
     console.log(`👈 Swipe LEFT detected! Current index: ${currentIndex.value}`);
@@ -620,431 +506,11 @@ onUnmounted(() => {
   justify-content: center;
 }
 
-/* Enhanced Indicator Positioning - Far Beyond Card Boundaries */
-.indicator-left {
-  left: 8px; /* Mobile: very close to screen edge */
-}
-
-.indicator-right {
-  right: 8px; /* Mobile: very close to screen edge */
-}
-
-/* Tablet positioning - extend beyond cards */
-@media (min-width: 768px) {
-  .indicator-left {
-    left: 3vw; /* 3% of viewport width from left edge */
-  }
-
-  .indicator-right {
-    right: 3vw; /* 3% of viewport width from right edge */
-  }
-}
-
-/* Desktop positioning - much further out for dramatic effect */
-@media (min-width: 1024px) {
-  .indicator-left {
-    left: 6vw; /* 6% of viewport width from left edge */
-  }
-
-  .indicator-right {
-    right: 6vw; /* 6% of viewport width from right edge */
-  }
-}
-
-/* Large desktop - maximum extension */
-@media (min-width: 1280px) {
-  .indicator-left {
-    left: 10vw; /* 10% of viewport width from left edge */
-  }
-
-  .indicator-right {
-    right: 10vw; /* 10% of viewport width from right edge */
-  }
-}
-
-/* Ultra-wide screens - even more dramatic */
-@media (min-width: 1920px) {
-  .indicator-left {
-    left: 15vw; /* 15% of viewport width from left edge */
-  }
-
-  .indicator-right {
-    right: 15vw; /* 15% of viewport width from right edge */
-  }
-}
-
-/* Enhanced Side Bubble Indicators */
-.side-bubble {
-  display: inline-block;
-  padding: 12px 24px;
-  font-weight: 900;
-  font-size: 24px;
-  border-radius: 20px;
-  position: relative;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(10px);
-  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-  overflow: visible;
-  z-index: 10;
-}
-
-.enhanced-bubble {
-  animation: enhanced-bubble-entrance 0.4s
-    cubic-bezier(0.68, -0.55, 0.265, 1.55);
-  transform-origin: center;
-}
-
-.bubble-text {
-  position: relative;
-  z-index: 2;
-  display: block;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-/* Glow Effects */
-.indicator-glow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 200%;
-  height: 200%;
-  border-radius: 50%;
-  filter: blur(20px);
-  z-index: -1;
-  animation: glow-pulse 1.5s ease-in-out infinite alternate;
-}
-
-.oh-glow {
-  background: radial-gradient(
-    circle,
-    rgba(255, 107, 107, 0.6) 0%,
-    transparent 70%
-  );
-}
-
-.uh-glow {
-  background: radial-gradient(
-    circle,
-    rgba(78, 205, 196, 0.6) 0%,
-    transparent 70%
-  );
-}
-
-.hyperlike-glow {
-  background: radial-gradient(
-    circle,
-    rgba(255, 23, 68, 0.6) 0%,
-    transparent 70%
-  );
-}
-
-/* Ripple Effects */
-.ripple-effect {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  z-index: -2;
-  animation: ripple-expand 1s ease-out infinite;
-}
-
-.oh-ripple {
-  border: 3px solid rgba(255, 107, 107, 0.4);
-}
-
-.uh-ripple {
-  border: 3px solid rgba(78, 205, 196, 0.4);
-}
-
-.hyperlike-ripple {
-  border: 3px solid rgba(255, 23, 68, 0.4);
-}
-
-/* Particle Container */
-.particles-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
-}
-
-/* Particle Effects */
-.particle {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  animation: particle-float 2s ease-in-out infinite;
-}
-
-.oh-particle {
-  background: #ff6b6b;
-  box-shadow: 0 0 10px rgba(255, 107, 107, 0.8);
-}
-
-.uh-particle {
-  background: #4ecdc4;
-  box-shadow: 0 0 10px rgba(78, 205, 196, 0.8);
-}
-
-.heart-particle {
-  font-size: 12px;
-  width: auto;
-  height: auto;
-  background: none;
-  animation: heart-float 2.5s ease-in-out infinite;
-}
-
-/* Desktop enhancements */
-@media (min-width: 768px) {
-  .side-bubble {
-    padding: 16px 32px;
-    font-size: 32px;
-    border-radius: 25px;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
-  }
-
-  .particle {
-    width: 10px;
-    height: 10px;
-  }
-
-  .heart-particle {
-    font-size: 16px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .side-bubble {
-    padding: 20px 40px;
-    font-size: 36px;
-    border-radius: 30px;
-  }
-
-  .particle {
-    width: 12px;
-    height: 12px;
-  }
-
-  .heart-particle {
-    font-size: 18px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .side-bubble {
-    padding: 24px 48px;
-    font-size: 40px;
-    border-radius: 35px;
-  }
-
-  .particle {
-    width: 14px;
-    height: 14px;
-  }
-
-  .heart-particle {
-    font-size: 20px;
-  }
-}
-
-/* Enhanced Bubble Colors with Gradients */
-.oh-bubble {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 107, 107, 0.95) 0%,
-    rgba(255, 80, 80, 0.95) 100%
-  );
-  color: white;
-  border: 3px solid #ff6b6b;
-  box-shadow: 0 8px 20px rgba(255, 107, 107, 0.4),
-    inset 0 2px 4px rgba(255, 255, 255, 0.2);
-}
-
-.uh-bubble {
-  background: linear-gradient(
-    135deg,
-    rgba(78, 205, 196, 0.95) 0%,
-    rgba(50, 180, 170, 0.95) 100%
-  );
-  color: white;
-  border: 3px solid #4ecdc4;
-  box-shadow: 0 8px 20px rgba(78, 205, 196, 0.4),
-    inset 0 2px 4px rgba(255, 255, 255, 0.2);
-}
-
-.hyperlike-bubble {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 23, 68, 0.95) 0%,
-    rgba(220, 20, 60, 0.95) 100%
-  );
-  color: white;
-  border: 3px solid #ff1744;
-  font-size: 28px;
-  box-shadow: 0 8px 20px rgba(255, 23, 68, 0.4),
-    inset 0 2px 4px rgba(255, 255, 255, 0.2);
-}
-
-/* Enhanced Animations */
-@keyframes enhanced-bubble-entrance {
-  0% {
-    transform: scale(0.3) rotate(-180deg);
-    opacity: 0;
-  }
-  50% {
-    transform: scale(1.3) rotate(-90deg);
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(1) rotate(0deg);
-    opacity: 1;
-  }
-}
-
-@keyframes glow-pulse {
-  0% {
-    transform: translate(-50%, -50%) scale(0.8);
-    opacity: 0.3;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(1.2);
-    opacity: 0.7;
-  }
-}
-
-@keyframes ripple-expand {
-  0% {
-    transform: translate(-50%, -50%) scale(0.5);
-    opacity: 0.8;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(2);
-    opacity: 0;
-  }
-}
-
-@keyframes particle-float {
-  0% {
-    transform: translateY(0px) translateX(0px) scale(0.5);
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-30px) translateX(20px) scale(1);
-    opacity: 0;
-  }
-}
-
-@keyframes heart-float {
-  0% {
-    transform: translateY(0px) translateX(0px) scale(0.5) rotate(0deg);
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-40px) translateX(15px) scale(1.2) rotate(360deg);
-    opacity: 0;
-  }
-}
-
-/* Particle positioning variations */
-.particle:nth-child(1) {
-  top: 20%;
-  left: 10%;
-  animation-delay: 0s;
-}
-.particle:nth-child(2) {
-  top: 30%;
-  left: 80%;
-  animation-delay: 0.2s;
-}
-.particle:nth-child(3) {
-  top: 60%;
-  left: 20%;
-  animation-delay: 0.4s;
-}
-.particle:nth-child(4) {
-  top: 70%;
-  left: 70%;
-  animation-delay: 0.6s;
-}
-.particle:nth-child(5) {
-  top: 40%;
-  left: 50%;
-  animation-delay: 0.8s;
-}
-.particle:nth-child(6) {
-  top: 80%;
-  left: 40%;
-  animation-delay: 1s;
-}
-.particle:nth-child(7) {
-  top: 15%;
-  left: 60%;
-  animation-delay: 1.2s;
-}
-.particle:nth-child(8) {
-  top: 85%;
-  left: 15%;
-  animation-delay: 1.4s;
-}
-
 /* Mobile Responsive Enhancements */
 @media (max-width: 768px) {
   .card {
     width: 85%;
     height: 75%;
-  }
-
-  /* Mobile-specific bubble adjustments */
-  .side-bubble {
-    font-size: 20px;
-    padding: 10px 20px;
-    border-radius: 15px;
-  }
-
-  /* Reduce particle effects on mobile for performance */
-  .particles-container {
-    display: none;
-  }
-
-  /* Simplify glow effects on mobile */
-  .indicator-glow {
-    filter: blur(10px);
-    width: 150%;
-    height: 150%;
-  }
-
-  /* Adjust positioning for mobile */
-  .indicator-left {
-    left: 4px;
-  }
-
-  .indicator-right {
-    right: 4px;
-  }
-}
-
-/* Performance optimizations for older devices */
-@media (max-width: 480px) {
-  .ripple-effect {
-    display: none; /* Disable ripple on very small screens */
-  }
-
-  .enhanced-bubble {
-    animation: none; /* Simplify animations on very small screens */
   }
 }
 </style>
