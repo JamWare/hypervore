@@ -63,11 +63,13 @@ interface Props {
   videos: Video[];
   isLoading?: boolean;
   canGoBack?: boolean;
+  currentVideoIndex?: number;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   isLoading: false,
   canGoBack: false,
+  currentVideoIndex: 0,
 });
 
 const emit = defineEmits([
@@ -124,7 +126,9 @@ const swiperContainer = ref<HTMLElement | null>(null);
 const isDragging = ref(false);
 const swipeDirection = ref<"left" | "right" | null>(null);
 const swipeProgress = ref(0);
-const currentIndex = ref(0);
+
+// Use the currentVideoIndex from props instead of internal state
+const currentIndex = computed(() => props.currentVideoIndex);
 
 // Touch/drag state
 const dragX = ref(0);
@@ -318,7 +322,7 @@ const getCardStyle = (index: number) => {
 const advanceToNext = () => {
   // Increased delay to allow for better fade-out animation
   setTimeout(() => {
-    currentIndex.value++;
+    // The currentIndex is now managed by the store, so we don't modify it here
     resetDrag();
     // Preload more videos if needed
     if (currentIndex.value >= validVideos.value.length - 3) {
@@ -354,8 +358,7 @@ const handleOverhyped = (video: Video) => {
 const handleGoBack = () => {
   console.log("Back button clicked");
   emit("goBack");
-  // Reset current index to 0 since the store will add the previous video to the beginning
-  currentIndex.value = 0;
+  // The currentIndex is now managed by the store, so we don't modify it here
   resetDrag();
 };
 

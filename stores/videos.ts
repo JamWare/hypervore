@@ -11,8 +11,9 @@ export const useVideoStore = defineStore("videos", () => {
   const hasMore = ref(true);
   const error = ref<string | null>(null);
   const currentCategory = ref<string | undefined>(undefined); // Track current category
-  const videoHistory = ref<Video[]>([]); // Track video history for back navigation
+  const videoHistory = ref<string[]>([]); // Track video IDs for back navigation
   const isGoingBack = ref(false); // Flag to indicate if we're going back
+  const currentVideoIndex = ref(0); // Track which video is currently being shown
 
   async function fetchVideos(category?: string) {
     console.log("🏪 Store: fetchVideos called with category:", category);
@@ -140,9 +141,12 @@ export const useVideoStore = defineStore("videos", () => {
       return;
     }
 
+    // Store the current video ID in history before moving to next
+    const currentVideoId = video.id;
+
     // Don't add duplicate videos to history
     const existingIndex = videoHistory.value.findIndex(
-      (v) => v.id === video.id
+      (videoId) => videoId === currentVideoId
     );
     if (existingIndex !== -1) {
       // Remove the existing entry so we can add it to the end (most recent)
@@ -153,31 +157,31 @@ export const useVideoStore = defineStore("videos", () => {
     if (videoHistory.value.length >= 20) {
       videoHistory.value.shift();
     }
-    videoHistory.value.push(video);
+    videoHistory.value.push(currentVideoId);
+
+    // Move to next video in the array
+    if (currentVideoIndex.value < videos.value.length - 1) {
+      currentVideoIndex.value++;
+    }
   }
 
   // Go back to previous video
   function goBack(): Video | null {
     if (videoHistory.value.length > 0) {
-      const previousVideo = videoHistory.value.pop();
-      if (previousVideo) {
+      const previousVideoId = videoHistory.value.pop();
+      if (previousVideoId) {
         isGoingBack.value = true;
 
-        // Find the video in the current videos array and move it to the front
-        // This maintains the original order while making the previous video current
-        const existingIndex = videos.value.findIndex(
-          (v) => v.id === previousVideo.id
+        // Find the video in the current videos array by ID
+        const videoIndex = videos.value.findIndex(
+          (v) => v.id === previousVideoId
         );
 
-        if (existingIndex !== -1) {
-          // Remove video from its current position
-          videos.value.splice(existingIndex, 1);
+        if (videoIndex !== -1) {
+          // Set the current video index to the found video
+          currentVideoIndex.value = videoIndex;
+          return videos.value[videoIndex];
         }
-
-        // Add it to the beginning
-        videos.value.unshift(previousVideo);
-
-        return previousVideo;
       }
     }
     return null;
@@ -186,6 +190,11 @@ export const useVideoStore = defineStore("videos", () => {
   // Check if we can go back (computed property)
   const canGoBack = computed(() => {
     return videoHistory.value.length > 0;
+  });
+
+  // Get the current video based on the current index
+  const currentVideo = computed(() => {
+    return videos.value[currentVideoIndex.value] || null;
   });
 
   // Record prediction (replaces recordInteraction)
@@ -210,6 +219,7 @@ export const useVideoStore = defineStore("videos", () => {
     error.value = null;
     videoHistory.value = [];
     isGoingBack.value = false;
+    currentVideoIndex.value = 0;
     // currentCategory.value = undefined // Keep the current category when resetting for new fetch
   }
 
@@ -228,5 +238,7 @@ export const useVideoStore = defineStore("videos", () => {
     currentCategory, // Expose current category
     videoHistory,
     isGoingBack,
+    currentVideoIndex,
+    currentVideo,
   };
 });

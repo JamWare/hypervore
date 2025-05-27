@@ -23,6 +23,7 @@
           :videos="videos"
           :is-loading="isLoading"
           :can-go-back="canGoBack"
+          :current-video-index="currentVideoIndex"
           @underhyped="handleUnderhyped"
           @overhyped="handleOverhyped"
           @load-more="handleLoadMore"
@@ -53,8 +54,14 @@ import type { Video } from "~/types";
 const videoStore = useVideoStore();
 
 // Get reactive refs from the store
-const { videos, isLoading, hasMore, videoHistory, canGoBack } =
-  storeToRefs(videoStore);
+const {
+  videos,
+  isLoading,
+  hasMore,
+  videoHistory,
+  canGoBack,
+  currentVideoIndex,
+} = storeToRefs(videoStore);
 
 // Get actions from the store
 const { fetchVideos, recordPrediction, addToHistory, goBack } = videoStore;
