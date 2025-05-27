@@ -43,7 +43,7 @@
         <VideoSwiper
           :videos="videos"
           :is-loading="isLoading"
-          :can-go-back="canGoBack()"
+          :can-go-back="canGoBack"
           @underhyped="handleUnderhyped"
           @overhyped="handleOverhyped"
           @load-more="handleLoadMore"
@@ -78,7 +78,7 @@
           <div
             class="indicator-glow oh-glow"
             :style="{ opacity: Math.abs(swipeState.swipeProgress) * 0.8 }"
-          ></div>
+          />
 
           <!-- Main bubble -->
           <div class="side-bubble oh-bubble enhanced-bubble">
@@ -94,7 +94,7 @@
                   animationDelay: `${i * 0.1}s`,
                   opacity: Math.abs(swipeState.swipeProgress),
                 }"
-              ></div>
+              />
             </div>
           </div>
 
@@ -105,7 +105,7 @@
               transform: `scale(${Math.abs(swipeState.swipeProgress) * 2})`,
               opacity: Math.abs(swipeState.swipeProgress) * 0.3,
             }"
-          ></div>
+          />
         </div>
 
         <!-- Right side - UH! indicator with enhanced effects -->
@@ -129,7 +129,7 @@
           <div
             class="indicator-glow uh-glow"
             :style="{ opacity: Math.abs(swipeState.swipeProgress) * 0.8 }"
-          ></div>
+          />
 
           <!-- Main bubble -->
           <div class="side-bubble uh-bubble enhanced-bubble">
@@ -145,7 +145,7 @@
                   animationDelay: `${i * 0.1}s`,
                   opacity: Math.abs(swipeState.swipeProgress),
                 }"
-              ></div>
+              />
             </div>
           </div>
 
@@ -156,7 +156,7 @@
               transform: `scale(${Math.abs(swipeState.swipeProgress) * 2})`,
               opacity: Math.abs(swipeState.swipeProgress) * 0.3,
             }"
-          ></div>
+          />
         </div>
       </div>
     </main>
@@ -177,11 +177,10 @@ import type { Video } from "~/types";
 const videoStore = useVideoStore();
 
 // Get reactive refs from the store
-const { videos, isLoading, hasMore } = storeToRefs(videoStore);
+const { videos, isLoading, hasMore, canGoBack } = storeToRefs(videoStore);
 
 // Get actions from the store
-const { fetchVideos, recordPrediction, addToHistory, goBack, canGoBack } =
-  videoStore;
+const { fetchVideos, recordPrediction, addToHistory, goBack } = videoStore;
 
 // State for category filter
 const selectedCategory = ref("All");

@@ -327,13 +327,6 @@ const advanceToNext = () => {
   }, 800); // Increased from 300ms to 800ms for smoother transition
 };
 
-const goToPrevious = () => {
-  if (currentIndex.value > 0) {
-    currentIndex.value--;
-    resetDrag();
-  }
-};
-
 const resetDrag = () => {
   dragX.value = 0;
   dragY.value = 0;
@@ -361,8 +354,9 @@ const handleOverhyped = (video: Video) => {
 const handleGoBack = () => {
   console.log("Back button clicked");
   emit("goBack");
-  // Use goToPrevious for navigation
-  goToPrevious();
+  // Reset current index to 0 since the store will add the previous video to the beginning
+  currentIndex.value = 0;
+  resetDrag();
 };
 
 const handleCustomAction = async (video: Video) => {

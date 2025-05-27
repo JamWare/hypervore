@@ -14,7 +14,7 @@
           <h3 class="font-bold mb-2">Debug Info:</h3>
           <p>Videos loaded: {{ videos.length }}</p>
           <p>Is loading: {{ isLoading }}</p>
-          <p>Can go back: {{ canGoBack() }}</p>
+          <p>Can go back: {{ canGoBack }}</p>
           <p>History length: {{ videoHistory.length }}</p>
         </div>
 
@@ -22,7 +22,7 @@
         <VideoSwiper
           :videos="videos"
           :is-loading="isLoading"
-          :can-go-back="canGoBack()"
+          :can-go-back="canGoBack"
           @underhyped="handleUnderhyped"
           @overhyped="handleOverhyped"
           @load-more="handleLoadMore"
@@ -32,7 +32,9 @@
     </main>
 
     <!-- Console Log Display -->
-    <div class="bg-black text-green-400 p-4 h-32 overflow-y-auto text-xs font-mono">
+    <div
+      class="bg-black text-green-400 p-4 h-32 overflow-y-auto text-xs font-mono"
+    >
       <h4 class="text-white font-bold mb-2">Console Logs:</h4>
       <div v-for="(log, index) in consoleLogs" :key="index" class="mb-1">
         {{ log }}
@@ -51,11 +53,11 @@ import type { Video } from "~/types";
 const videoStore = useVideoStore();
 
 // Get reactive refs from the store
-const { videos, isLoading, hasMore, videoHistory } = storeToRefs(videoStore);
+const { videos, isLoading, hasMore, videoHistory, canGoBack } =
+  storeToRefs(videoStore);
 
 // Get actions from the store
-const { fetchVideos, recordPrediction, addToHistory, goBack, canGoBack } =
-  videoStore;
+const { fetchVideos, recordPrediction, addToHistory, goBack } = videoStore;
 
 // Console logs for debugging
 const consoleLogs = ref<string[]>([]);
@@ -64,9 +66,9 @@ const consoleLogs = ref<string[]>([]);
 const originalConsoleLog = console.log;
 console.log = (...args: any[]) => {
   originalConsoleLog(...args);
-  const logMessage = args.map(arg => 
-    typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
-  ).join(' ');
+  const logMessage = args
+    .map((arg) => (typeof arg === "object" ? JSON.stringify(arg) : String(arg)))
+    .join(" ");
   consoleLogs.value.push(`${new Date().toLocaleTimeString()}: ${logMessage}`);
   // Keep only last 20 logs
   if (consoleLogs.value.length > 20) {

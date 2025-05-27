@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { apiService } from "~/services/api.service";
 import type { Video } from "~/types";
 
@@ -12,7 +12,6 @@ export const useVideoStore = defineStore("videos", () => {
   const error = ref<string | null>(null);
   const currentCategory = ref<string | undefined>(undefined); // Track current category
   const videoHistory = ref<Video[]>([]); // Track video history for back navigation
-  const currentVideoIndex = ref(0); // Track current position in video list
   const isGoingBack = ref(false); // Flag to indicate if we're going back
 
   async function fetchVideos(category?: string) {
@@ -141,6 +140,15 @@ export const useVideoStore = defineStore("videos", () => {
       return;
     }
 
+    // Don't add duplicate videos to history
+    const existingIndex = videoHistory.value.findIndex(
+      (v) => v.id === video.id
+    );
+    if (existingIndex !== -1) {
+      // Remove the existing entry so we can add it to the end (most recent)
+      videoHistory.value.splice(existingIndex, 1);
+    }
+
     // Limit history to last 20 videos for performance
     if (videoHistory.value.length >= 20) {
       videoHistory.value.shift();
@@ -154,18 +162,31 @@ export const useVideoStore = defineStore("videos", () => {
       const previousVideo = videoHistory.value.pop();
       if (previousVideo) {
         isGoingBack.value = true;
-        // Insert the previous video at the beginning of the current videos list
+
+        // Find the video in the current videos array and move it to the front
+        // This maintains the original order while making the previous video current
+        const existingIndex = videos.value.findIndex(
+          (v) => v.id === previousVideo.id
+        );
+
+        if (existingIndex !== -1) {
+          // Remove video from its current position
+          videos.value.splice(existingIndex, 1);
+        }
+
+        // Add it to the beginning
         videos.value.unshift(previousVideo);
+
         return previousVideo;
       }
     }
     return null;
   }
 
-  // Check if we can go back
-  function canGoBack(): boolean {
+  // Check if we can go back (computed property)
+  const canGoBack = computed(() => {
     return videoHistory.value.length > 0;
-  }
+  });
 
   // Record prediction (replaces recordInteraction)
   async function recordPrediction(
@@ -188,7 +209,6 @@ export const useVideoStore = defineStore("videos", () => {
     hasMore.value = true;
     error.value = null;
     videoHistory.value = [];
-    currentVideoIndex.value = 0;
     isGoingBack.value = false;
     // currentCategory.value = undefined // Keep the current category when resetting for new fetch
   }
@@ -207,7 +227,6 @@ export const useVideoStore = defineStore("videos", () => {
     reset,
     currentCategory, // Expose current category
     videoHistory,
-    currentVideoIndex,
     isGoingBack,
   };
 });

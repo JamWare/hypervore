@@ -34,11 +34,10 @@ import type { Video } from "~/types";
 const videoStore = useVideoStore();
 
 // Get reactive refs from the store
-const { videos, isLoading, hasMore } = storeToRefs(videoStore);
+const { videos, isLoading, hasMore, canGoBack } = storeToRefs(videoStore);
 
 // Get actions from the store
-const { fetchVideos, recordPrediction, addToHistory, goBack, canGoBack } =
-  videoStore;
+const { fetchVideos, recordPrediction, addToHistory, goBack } = videoStore;
 
 // Fetch initial videos when the component mounts
 onMounted(() => {
