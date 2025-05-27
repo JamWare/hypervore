@@ -216,11 +216,13 @@ const swipeState = ref({
 
 // Fetch initial videos when the component mounts
 onMounted(() => {
+  console.log("🏠 Index page onMounted called!");
   console.log(
     "🏠 Index page mounted, videos.value.length:",
     videos.value.length
   );
   console.log("🏠 Selected category:", selectedCategory.value);
+  console.log("🏠 fetchVideos function:", typeof fetchVideos);
   if (videos.value.length === 0) {
     console.log("🏠 Calling fetchVideos...");
     fetchVideos(selectedCategory.value);
@@ -241,14 +243,32 @@ const handleCategoryChange = () => {
 };
 
 // Handlers for predictions
-const handleUnderhyped = (video: Video) => {
-  addToHistory(video);
-  recordPrediction(video.id, "underhyped");
+const handleUnderhyped = async (video: Video) => {
+  try {
+    console.log("🏠 handleUnderhyped called with video:", {
+      id: video.id,
+      _id: video._id,
+      title: video.title,
+    });
+    addToHistory(video);
+    await recordPrediction(video.id, "underhyped");
+  } catch (error) {
+    console.error("🏠 Error in handleUnderhyped:", error);
+  }
 };
 
-const handleOverhyped = (video: Video) => {
-  addToHistory(video);
-  recordPrediction(video.id, "overhyped");
+const handleOverhyped = async (video: Video) => {
+  try {
+    console.log("🏠 handleOverhyped called with video:", {
+      id: video.id,
+      _id: video._id,
+      title: video.title,
+    });
+    addToHistory(video);
+    await recordPrediction(video.id, "overhyped");
+  } catch (error) {
+    console.error("🏠 Error in handleOverhyped:", error);
+  }
 };
 
 // Handler for going back

@@ -34,8 +34,9 @@ interface APIResponse<T = unknown> {
 }
 
 // Create Axios instance with the API base URL
+// Use relative URL to leverage Nuxt's proxy configuration
 const apiClient = axios.create({
-  baseURL: "http://localhost:3001/api",
+  baseURL: "/api",
   headers: {
     "Content-Type": "application/json",
   },
@@ -55,7 +56,13 @@ const transformVideo = (item: APIVideoResponse): Video => {
     channelThumbnail:
       item.channelThumbnail || "/images/channel-placeholder.jpg",
   };
-  console.log("🔄 Transforming video:", item.title, "->", transformed);
+  console.log("🔄 Transforming video:", {
+    title: item.title,
+    originalId: item._id,
+    youtubeId: item.youtubeId,
+    transformedId: transformed.id,
+    transformed_id: transformed._id,
+  });
   return transformed;
 };
 
@@ -137,6 +144,13 @@ export const apiService = {
 
       // Store session ID for future requests
       localStorage.setItem("hypervore-session-id", sessionId);
+
+      console.log("📡 API Service recordInteraction:", {
+        videoId,
+        action,
+        sessionId,
+        url: `/interactions/${videoId}`,
+      });
 
       const response = await apiClient.post<APIResponse>(
         `/interactions/${videoId}`,

@@ -92,6 +92,19 @@ export const useInteractionStore = defineStore("interactions", () => {
         try {
           // Use MongoDB _id for backend interactions
           const mongoId = video._id || video.id;
+          console.log("🔍 Debug recordPrediction:", {
+            videoTitle: video.title,
+            videoId: video.id,
+            video_id: video._id,
+            mongoId: mongoId,
+            type: type,
+          });
+
+          // Validate that we have a valid MongoDB ObjectId
+          if (!mongoId) {
+            throw new Error("No valid video ID found");
+          }
+
           await apiService.recordInteraction(mongoId, type);
         } catch (apiError) {
           console.error("API call failed:", apiError);

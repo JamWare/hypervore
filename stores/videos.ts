@@ -41,6 +41,7 @@ export const useVideoStore = defineStore("videos", () => {
     isLoading.value = true;
 
     try {
+      console.log("🏪 Store: About to call apiService.getTopVideos");
       const response = await apiService.getTopVideos(
         currentPage.value,
         10,
@@ -68,9 +69,10 @@ export const useVideoStore = defineStore("videos", () => {
           validVideos.length
         );
         console.log(
-          "🏪 Store: Valid videos:",
+          "🏪 Store: Valid videos with IDs:",
           validVideos.map((v) => ({
             id: v.id,
+            _id: v._id,
             title: v.title,
             duration: v.duration,
           }))
@@ -205,12 +207,29 @@ export const useVideoStore = defineStore("videos", () => {
     try {
       // Find the video to get its MongoDB _id
       const video = videos.value.find((v) => v.id === videoId);
-      const mongoId = video?._id || videoId; // Fallback to videoId if _id not found
+      console.log("🏪 Store recordPrediction:", {
+        videoId,
+        prediction,
+        foundVideo: !!video,
+        videoTitle: video?.title,
+        video_id: video?._id,
+        videosCount: videos.value.length,
+      });
+
+      // Validate that we have a valid MongoDB ObjectId
+      if (!video?._id) {
+        console.error("❌ No MongoDB _id found for video:", videoId);
+        throw new Error(`Video not found or missing MongoDB ID: ${videoId}`);
+      }
+
+      const mongoId = video._id;
+      console.log("🏪 Store using mongoId:", mongoId);
 
       await apiService.recordInteraction(mongoId, prediction);
     } catch (err) {
       console.error("Failed to record prediction:", err);
       error.value = "Failed to record prediction";
+      throw err; // Re-throw to let the caller handle it
     }
   }
 

@@ -1,5 +1,6 @@
 import express from "express";
 import type { Router, Request, Response, NextFunction } from "express";
+import mongoose from "mongoose";
 import { userInteractionRepository } from "../repositories/UserInteractionRepository.js";
 import { videoRepository } from "../repositories/VideoRepository.js";
 import { interactionsController } from "../controllers/interactions.controller.js";
@@ -40,8 +41,16 @@ router.post(
       const { videoId } = req.params;
       const { action, sessionId } = req.body;
 
+      console.log("🔍 Backend received interaction request:", {
+        videoId,
+        action,
+        sessionId,
+        isValidObjectId: mongoose.Types.ObjectId.isValid(videoId),
+      });
+
       // Validate action
       if (!action || !["underhyped", "overhyped"].includes(action)) {
+        console.log("❌ Invalid action:", action);
         res.status(400).json({
           success: false,
           message: "Invalid action. Must be one of: underhyped, overhyped",
@@ -51,6 +60,7 @@ router.post(
 
       // Validate sessionId
       if (!sessionId) {
+        console.log("❌ Missing sessionId");
         res.status(400).json({
           success: false,
           message: "Session ID is required",
@@ -58,9 +68,20 @@ router.post(
         return;
       }
 
+      // Validate videoId format
+      if (!mongoose.Types.ObjectId.isValid(videoId)) {
+        console.log("❌ Invalid videoId format:", videoId);
+        res.status(400).json({
+          success: false,
+          message: "Invalid video ID format. Must be a valid MongoDB ObjectId",
+        });
+        return;
+      }
+
       // Validate that video exists
       const video = await videoRepository.findById(videoId);
       if (!video) {
+        console.log("❌ Video not found:", videoId);
         res.status(404).json({
           success: false,
           message: "Video not found",
