@@ -203,7 +203,11 @@ export const useVideoStore = defineStore("videos", () => {
     prediction: "underhyped" | "overhyped"
   ) {
     try {
-      await apiService.recordInteraction(videoId, prediction);
+      // Find the video to get its MongoDB _id
+      const video = videos.value.find((v) => v.id === videoId);
+      const mongoId = video?._id || videoId; // Fallback to videoId if _id not found
+
+      await apiService.recordInteraction(mongoId, prediction);
     } catch (err) {
       console.error("Failed to record prediction:", err);
       error.value = "Failed to record prediction";

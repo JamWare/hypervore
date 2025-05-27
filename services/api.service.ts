@@ -45,6 +45,7 @@ const apiClient = axios.create({
 const transformVideo = (item: APIVideoResponse): Video => {
   const transformed = {
     id: item.youtubeId || "", // Use youtubeId as the primary ID for the frontend Video object
+    _id: item._id, // Include MongoDB ObjectID for backend interactions
     title: item.title || "",
     thumbnail: item.thumbnail || "/images/placeholder.jpg", // Backend now sends a string URL
     duration: typeof item.duration === "number" ? item.duration : 0, // Backend now sends a number
@@ -129,10 +130,21 @@ export const apiService = {
     action: "underhyped" | "overhyped"
   ) => {
     try {
-      const response = await apiClient.post<APIResponse>("/interactions", {
-        videoId,
-        action,
-      });
+      // Generate a session ID for anonymous users (you can make this more sophisticated)
+      const sessionId =
+        localStorage.getItem("hypervore-session-id") ||
+        `session-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+
+      // Store session ID for future requests
+      localStorage.setItem("hypervore-session-id", sessionId);
+
+      const response = await apiClient.post<APIResponse>(
+        `/interactions/${videoId}`,
+        {
+          action: action, // Send the action as-is (underhyped/overhyped)
+          sessionId: sessionId, // Add session ID for user identification
+        }
+      );
       if (!response.data.success) {
         throw new Error(
           response.data.message || "Failed to record interaction"
@@ -141,6 +153,44 @@ export const apiService = {
       return response.data;
     } catch (error) {
       console.error(`API error recording ${action}:`, error);
+      throw error;
+    }
+  },
+
+  // Record HyperLike (special like action)
+  recordHyperLike: async (videoId: string) => {
+    try {
+      // Use the same session ID approach
+      const sessionId =
+        localStorage.getItem("hypervore-session-id") ||
+        `session-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+
+      localStorage.setItem("hypervore-session-id", sessionId);
+
+      const response = await apiClient.post<APIResponse>(
+        `/interactions/${videoId}`,
+        {
+          action: "underhyped", // HyperLike is treated as underhyped
+          sessionId: sessionId,
+        }
+      );
+      if (!response.data.success) {
+        throw new Error(response.data.message || "Failed to record HyperLike");
+      }
+      return response.data;
+    } catch (error) {
+      console.error("API error recording HyperLike:", error);
+      throw error;
+    }
+  },
+
+  // Get user interaction history
+  getUserInteractions: async () => {
+    try {
+      const response = await apiClient.get<APIResponse>("/interactions");
+      return response.data;
+    } catch (error) {
+      console.error("API error fetching user interactions:", error);
       throw error;
     }
   },

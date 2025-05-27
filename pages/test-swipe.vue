@@ -71,7 +71,7 @@ const consoleLogs = ref<string[]>([]);
 
 // Override console.log to capture logs
 const originalConsoleLog = console.log;
-console.log = (...args: any[]) => {
+console.log = (...args: unknown[]) => {
   originalConsoleLog(...args);
   const logMessage = args
     .map((arg) => (typeof arg === "object" ? JSON.stringify(arg) : String(arg)))

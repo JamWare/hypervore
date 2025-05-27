@@ -7,46 +7,33 @@ export class UserInteractionRepository {
   /**
    * Record a user interaction with a video
    * @param videoId - The MongoDB ID of the video
-   * @param action - The interaction type
-   * @param userId - Optional user ID for authenticated users
-   * @param ipAddress - Optional IP address for tracking anonymous users
+   * @param interactionType - The interaction type
+   * @param sessionId - Session ID for tracking anonymous users
    * @returns The created interaction document
    */
   async recordInteraction(
     videoId: string,
-    action: "underhyped" | "overhyped" | "skip" | "view",
-    userId?: string,
-    ipAddress?: string
+    interactionType: "underhyped" | "overhyped",
+    sessionId: string
   ): Promise<IUserInteraction> {
     // Create interaction data
     const interactionData = {
       videoId,
-      action,
-      userId,
-      ipAddress,
+      interactionType,
+      sessionId,
     };
 
     // For underhyped/overhyped actions, we want to ensure a user can only perform one action
     // This means removing any existing underhyped/overhyped before adding a new one
-    if (action === "underhyped" || action === "overhyped") {
-      // Create a filter to find existing contradictory interactions
-      const filter: FilterQuery<IUserInteraction> = {
-        videoId,
-        action: { $in: ["underhyped", "overhyped"] },
-      };
+    // Create a filter to find existing contradictory interactions
+    const filter: FilterQuery<IUserInteraction> = {
+      videoId,
+      sessionId,
+      interactionType: { $in: ["underhyped", "overhyped"] },
+    };
 
-      // Add user identifier to filter
-      if (userId) {
-        filter.userId = userId;
-      } else if (ipAddress) {
-        filter.ipAddress = ipAddress;
-      } else {
-        throw new Error("Either userId or ipAddress must be provided");
-      }
-
-      // Remove existing contradictory interactions
-      await UserInteraction.deleteMany(filter);
-    }
+    // Remove existing contradictory interactions
+    await UserInteraction.deleteMany(filter);
 
     // Create the new interaction
     const interaction = new UserInteraction(interactionData);
@@ -67,7 +54,7 @@ export class UserInteractionRepository {
     // Use aggregation to count interactions by type
     const aggregationResult = await UserInteraction.aggregate([
       { $match: { videoId: videoId } },
-      { $group: { _id: "$action", count: { $sum: 1 } } },
+      { $group: { _id: "$interactionType", count: { $sum: 1 } } },
     ]);
 
     // Initialize counts
@@ -90,23 +77,23 @@ export class UserInteractionRepository {
   }
 
   /**
-   * Get user interactions with a specific video
+   * Get session interactions with a specific video
    * @param videoId - The MongoDB ID of the video
-   * @param userId - The user ID
-   * @returns Object with user's interactions
+   * @param sessionId - The session ID
+   * @returns Object with session's interactions
    */
-  async getUserInteractions(
+  async getSessionInteractions(
     videoId: string,
-    userId: string
+    sessionId: string
   ): Promise<{
     underhypedd: boolean;
     overhypedd: boolean;
     viewed: boolean;
   }> {
-    // Find all interactions for this user and video
+    // Find all interactions for this session and video
     const interactions = await UserInteraction.find({
       videoId,
-      userId,
+      sessionId,
     });
 
     // Initialize result
@@ -138,18 +125,18 @@ export class UserInteractionRepository {
   }
 
   /**
-   * Find videos most underhypedd by a specific user
-   * @param userId - The user ID
+   * Find videos most underhypedd by a specific session
+   * @param sessionId - The session ID
    * @param limit - Maximum number of interactions to return
    * @returns Array of interaction documents
    */
-  async findUserunderhypeddVideos(
-    userId: string,
+  async findSessionUnderhypedVideos(
+    sessionId: string,
     limit = 20
   ): Promise<IUserInteraction[]> {
     return UserInteraction.find({
-      userId,
-      action: "underhyped",
+      sessionId,
+      interactionType: "underhyped",
     })
       .sort({ createdAt: -1 })
       .limit(limit)
@@ -157,18 +144,18 @@ export class UserInteractionRepository {
   }
 
   /**
-   * Find users who underhypedd a specific video
+   * Find sessions that underhyped a specific video
    * @param videoId - The MongoDB ID of the video
    * @param limit - Maximum number of interactions to return
    * @returns Array of interaction documents
    */
-  async findUsersWhounderhypeddVideo(
+  async findSessionsWhoUnderhypedVideo(
     videoId: string,
     limit = 20
   ): Promise<IUserInteraction[]> {
     return UserInteraction.find({
       videoId,
-      action: "underhyped",
+      interactionType: "underhyped",
     })
       .sort({ createdAt: -1 })
       .limit(limit);

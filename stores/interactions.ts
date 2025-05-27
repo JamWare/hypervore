@@ -1,6 +1,7 @@
 // stores/interactions.ts
 import { defineStore } from "pinia";
 import { ref, computed, watch } from "vue";
+import { apiService } from "~/services/api.service";
 import type { Video } from "~/types";
 
 interface Prediction {
@@ -9,7 +10,6 @@ interface Prediction {
   timestamp: Date;
   initialMetrics: {
     views: number;
-    likes: number;
   };
 }
 
@@ -20,8 +20,22 @@ interface HyperLike {
 
 interface PendingInteraction {
   type: "prediction" | "hyperlike" | "collection";
-  data: any;
+  data: PredictionData | HyperLikeData | CollectionData;
   timestamp: Date;
+}
+
+interface PredictionData {
+  videoId: string;
+  type: "underhyped" | "overhyped";
+}
+
+interface HyperLikeData {
+  videoId: string;
+}
+
+interface CollectionData {
+  collectionName: string;
+  videoId: string;
 }
 
 export const useInteractionStore = defineStore("interactions", () => {
@@ -67,7 +81,6 @@ export const useInteractionStore = defineStore("interactions", () => {
         timestamp: new Date(),
         initialMetrics: {
           views: video.views || 0,
-          likes: video.likes || 0,
         },
       };
 
@@ -76,12 +89,13 @@ export const useInteractionStore = defineStore("interactions", () => {
 
       // Send to backend if online
       if (isOnline.value) {
-        const { $api } = useNuxtApp();
-        await $api.interactions.recordPrediction({
-          videoId: video.id,
-          prediction: type,
-          initialMetrics: prediction.initialMetrics,
-        });
+        try {
+          // Use MongoDB _id for backend interactions
+          const mongoId = video._id || video.id;
+          await apiService.recordInteraction(mongoId, type);
+        } catch (apiError) {
+          console.error("API call failed:", apiError);
+        }
       } else {
         // If offline, add to pending sync
         pendingSync.value.push({
@@ -119,8 +133,13 @@ export const useInteractionStore = defineStore("interactions", () => {
 
       // Send to backend if online
       if (isOnline.value) {
-        const { $api } = useNuxtApp();
-        await $api.interactions.recordHyperLike(video.id);
+        try {
+          // Use MongoDB _id for backend interactions
+          const mongoId = video._id || video.id;
+          await apiService.recordHyperLike(mongoId);
+        } catch (apiError) {
+          console.error("API call failed:", apiError);
+        }
       } else {
         // If offline, add to pending sync
         pendingSync.value.push({
@@ -159,8 +178,12 @@ export const useInteractionStore = defineStore("interactions", () => {
 
         // Persist to backend if online
         if (isOnline.value) {
-          const { $api } = useNuxtApp();
-          await $api.collections?.addVideo(collectionName, videoId);
+          try {
+            // TODO: Implement collections API endpoint
+            console.log("Collections API not implemented yet");
+          } catch (apiError) {
+            console.error("API call failed:", apiError);
+          }
         } else {
           pendingSync.value.push({
             type: "collection",
@@ -189,23 +212,27 @@ export const useInteractionStore = defineStore("interactions", () => {
   const syncPendingInteractions = async () => {
     if (!isOnline.value || pendingSync.value.length === 0) return;
 
-    const { $api } = useNuxtApp();
-
     for (const pending of pendingSync.value) {
       try {
         switch (pending.type) {
-          case "prediction":
-            await $api.interactions.recordPrediction(pending.data);
-            break;
-          case "hyperlike":
-            await $api.interactions.recordHyperLike(pending.data.videoId);
-            break;
-          case "collection":
-            await $api.collections?.addVideo(
-              pending.data.collectionName,
-              pending.data.videoId
+          case "prediction": {
+            const predictionData = pending.data as PredictionData;
+            await apiService.recordInteraction(
+              predictionData.videoId,
+              predictionData.type
             );
             break;
+          }
+          case "hyperlike": {
+            const hyperLikeData = pending.data as HyperLikeData;
+            await apiService.recordHyperLike(hyperLikeData.videoId);
+            break;
+          }
+          case "collection": {
+            // TODO: Implement collections API endpoint
+            console.log("Collections sync not implemented yet");
+            break;
+          }
         }
       } catch (error) {
         console.error("Failed to sync pending interaction:", error);
@@ -267,13 +294,14 @@ export const useInteractionStore = defineStore("interactions", () => {
   // Load user's interaction history from backend
   const loadUserHistory = async () => {
     try {
-      const { $api } = useNuxtApp();
-      const history = await $api.interactions?.getUserHistory();
+      const history = await apiService.getUserInteractions();
 
       if (history) {
-        predictions.value = history.predictions || [];
-        hyperLikes.value = history.hyperLikes || [];
-        collections.value = history.collections || {};
+        // TODO: Map backend interaction format to frontend format
+        console.log("User history loaded:", history);
+        // predictions.value = history.predictions || [];
+        // hyperLikes.value = history.hyperLikes || [];
+        // collections.value = history.collections || {};
       }
     } catch (error) {
       console.error("Failed to load user history:", error);
