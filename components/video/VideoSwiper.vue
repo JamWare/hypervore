@@ -78,6 +78,7 @@ const emit = defineEmits([
   "loadMore",
   "goBack",
   "swipeStateChange",
+  "nextVideo",
 ]);
 
 // Store instances
@@ -246,7 +247,8 @@ const { isSwiping } = useSwipeGesture(swiperContainer, {
         handleUnderhyped(video);
       } else {
         // Navigation mode: right = next video
-        advanceToNext();
+        //advanceToNext();
+        emit("nextVideo", video);
       }
     } else {
       console.log("❌ No valid video at current index");
@@ -439,7 +441,9 @@ const handleKeyboard = (e: KeyboardEvent) => {
       if (isPredictionMode.value) {
         handleUnderhyped(video);
       } else {
+        console.log("➡️ Advancing to next video with keyboard...");
         advanceToNext();
+        emit("nextVideo", video);
       }
       break;
     case "ArrowUp":

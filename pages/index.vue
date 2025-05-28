@@ -50,6 +50,7 @@
           @load-more="handleLoadMore"
           @go-back="handleGoBack"
           @swipe-state-change="handleSwipeStateChange"
+          @next-video="handleNextVideo"
         />
       </div>
 
@@ -235,6 +236,12 @@ onMounted(() => {
 watch(selectedCategory, (newCategory) => {
   fetchVideos(newCategory);
 });
+
+// Handler for next video
+const handleNextVideo = (video: Video) => {
+  addToHistory(video);
+  console.log("Next video index:", currentVideoIndex.value);
+};
 
 // Handler for category change (optional, watcher handles it)
 const handleCategoryChange = () => {
