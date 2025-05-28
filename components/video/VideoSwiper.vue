@@ -442,6 +442,10 @@ const handleKeyboard = (e: KeyboardEvent) => {
         handleUnderhyped(video);
       } else {
         console.log("➡️ Advancing to next video with keyboard...");
+        // Force reset any lingering back navigation state
+        // if (isGoingBack.value) {
+        //   isGoingBack.value = false;
+        // }
         advanceToNext();
         emit("nextVideo", video);
       }

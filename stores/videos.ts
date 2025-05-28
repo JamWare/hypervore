@@ -182,10 +182,19 @@ export const useVideoStore = defineStore("videos", () => {
         if (videoIndex !== -1) {
           // Set the current video index to the found video
           currentVideoIndex.value = videoIndex;
+
+          //Reset isGoingBack after a short delay to ensure state is consistent
+          setTimeout(() => {
+            isGoingBack.value = false;
+          }, 50);
+
           return videos.value[videoIndex];
         }
       }
     }
+    isGoingBack.value = false; // Ensure flag is reset even if no video
+    // is found
+
     return null;
   }
 
