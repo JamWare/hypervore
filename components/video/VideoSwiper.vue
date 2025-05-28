@@ -344,7 +344,7 @@ const handleUnderhyped = (video: Video) => {
   emit("underhyped", video);
   // In both modes, advance to next video after prediction/interaction
   console.log("📱 Advancing to next video...");
-  //advanceToNext();
+  advanceToNext();
 };
 
 const handleOverhyped = (video: Video) => {
@@ -429,7 +429,6 @@ const handleKeyboard = (e: KeyboardEvent) => {
     case "ArrowLeft":
       e.preventDefault();
       if (isPredictionMode.value) {
-        interactionStore.recordPrediction(video, "overhyped");
         handleOverhyped(video);
       } else {
         handleGoBack();
@@ -438,7 +437,6 @@ const handleKeyboard = (e: KeyboardEvent) => {
     case "ArrowRight":
       e.preventDefault();
       if (isPredictionMode.value) {
-        interactionStore.recordPrediction(video, "underhyped");
         handleUnderhyped(video);
       } else {
         advanceToNext();
