@@ -17,9 +17,10 @@
           <i class="ri-close-line text-2xl" />
         </button>
         <iframe
-          :src="`https://www.youtube.com/embed/${videoId}?origin=http://localhost:3000`"
+          ref="videoElement"
+          :src="videoSrc"
           class="w-full h-full"
-          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowfullscreen
         />
       </div>
@@ -37,22 +38,42 @@
     <template v-else>
       <!-- Thumbnail with Play Button -->
       <div
+        ref="videoElement"
         class="relative aspect-video group cursor-pointer"
         @click="playVideo"
       >
-        <iframe
+        <!-- Show thumbnail when not autoplaying -->
+        <img
+          v-if="!shouldAutoplay"
           class="w-full h-full object-cover"
           :src="safeVideo.thumbnail"
           :alt="safeVideo.title"
           @error="handleImageError"
         />
-        <div class="absolute inset-0 flex items-center justify-center">
+
+        <!-- Autoplay iframe when visible and not in full-screen mode -->
+        <iframe
+          v-if="shouldAutoplay && !isPlaying"
+          class="w-full h-full"
+          :src="videoSrc"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+          frameborder="0"
+        />
+
+        <!-- Play button overlay - only show when not autoplaying -->
+        <div
+          v-if="!shouldAutoplay"
+          class="absolute inset-0 flex items-center justify-center"
+        >
           <div
             class="w-12 h-12 rounded-full bg-black bg-opacity-75 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200"
           >
             <i class="ri-play-fill text-white text-2xl" />
           </div>
         </div>
+
+        <!-- Duration badge - always show -->
         <div
           class="absolute bottom-2 right-2 bg-black bg-opacity-75 text-white text-sm px-2 py-1 rounded"
         >
@@ -77,7 +98,7 @@
 
         <div class="flex items-center justify-between">
           <div class="flex items-center">
-            <iframe
+            <img
               class="w-8 h-8 rounded-full mr-2"
               :src="safeVideo.channelThumbnail"
               :alt="safeVideo.channelTitle"
@@ -115,7 +136,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import { useIntersectionObserver } from "@vueuse/core";
 import type { Video } from "~/types";
 
 interface Props {
@@ -137,6 +159,9 @@ const isPlaying = ref(false);
 // Set fallback images for broken image links
 const thumbnailFallback = ref("/images/placeholder.jpg");
 const channelThumbnailFallback = ref("/images/channel-placeholder.jpg");
+
+const videoElement = ref(null);
+const shouldAutoplay = ref(false);
 
 // Extract video ID from URL or use the video ID directly
 const videoId = computed(() => {
@@ -192,11 +217,64 @@ const safeVideo = computed(() => {
   };
 });
 
+// Set up intersection observer to detect when video is visible
+onMounted(() => {
+  if (videoElement.value) {
+    useIntersectionObserver(
+      videoElement,
+      ([{ isIntersecting }]) => {
+        console.log(
+          `Video ${safeVideo.value.title} intersection:`,
+          isIntersecting,
+          "isDragged:",
+          props.isBeingDragged
+        );
+        if (isIntersecting) {
+          // Only autoplay if this is the currently visible card
+          // and not being dragged
+          if (!props.isBeingDragged) {
+            shouldAutoplay.value = true;
+          }
+        } else {
+          shouldAutoplay.value = false;
+        }
+      },
+      { threshold: 0.5 } // Card must be 50% visible to trigger autoplay
+    );
+  }
+});
+
+const videoSrc = computed(() => {
+  const baseUrl = `https://www.youtube.com/embed/${videoId.value}?origin=http://localhost:3000`;
+
+  if (isPlaying.value) {
+    // Full-screen modal with controls
+    return `${baseUrl}&autoplay=1&mute=1&controls=1&modestbranding=1`;
+  } else if (shouldAutoplay.value) {
+    // Autoplay in card view - muted, no controls, looped
+    return `${baseUrl}&autoplay=1&mute=1&controls=0&modestbranding=1&loop=1&playlist=${videoId.value}`;
+  } else {
+    // Default embed without autoplay
+    return `${baseUrl}&controls=0&modestbranding=1`;
+  }
+});
+
 // Watch for validation errors
 watch(
   () => validateVideo(props.video),
   (validation) => {
     error.value = validation.error || null;
+  }
+);
+
+// Watch for drag state changes to pause autoplay during dragging
+watch(
+  () => props.isBeingDragged,
+  (isDragged) => {
+    if (isDragged) {
+      // Pause autoplay when being dragged
+      shouldAutoplay.value = false;
+    }
   }
 );
 
