@@ -216,7 +216,7 @@ const { isSwiping } = useSwipeGesture(swiperContainer, {
       // Handle different swipe modes
       if (isPredictionMode.value) {
         // Prediction mode: left = OH! (overhyped) - content has peaked
-        interactionStore.recordPrediction(video, "overhyped");
+        //interactionStore.recordPrediction(video, "overhyped");
         handleOverhyped(video);
       } else {
         // Navigation mode: left = previous video
@@ -242,7 +242,7 @@ const { isSwiping } = useSwipeGesture(swiperContainer, {
       // Handle different swipe modes
       if (isPredictionMode.value) {
         // Prediction mode: right = UH! (underhyped) - content will gain traction
-        interactionStore.recordPrediction(video, "underhyped");
+        //interactionStore.recordPrediction(video, "underhyped");
         handleUnderhyped(video);
       } else {
         // Navigation mode: right = next video
@@ -344,7 +344,7 @@ const handleUnderhyped = (video: Video) => {
   emit("underhyped", video);
   // In both modes, advance to next video after prediction/interaction
   console.log("📱 Advancing to next video...");
-  advanceToNext();
+  //advanceToNext();
 };
 
 const handleOverhyped = (video: Video) => {
