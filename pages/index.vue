@@ -698,4 +698,14 @@ body,
     height: 180%;
   }
 }
+
+/* Add this to your existing <style> section */
+.swiper-container,
+.card,
+.card-content {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
 </style>

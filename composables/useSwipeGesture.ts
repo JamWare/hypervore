@@ -57,6 +57,10 @@ export function useSwipeGesture(
   ) => {
     if (!isSwiping.value) return;
 
+    if (preventDefault && event) {
+      event.preventDefault();
+    }
+
     const deltaX = clientX - startX.value;
     const deltaY = clientY - startY.value;
 
