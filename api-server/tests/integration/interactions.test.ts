@@ -12,7 +12,7 @@ const mockSessionId = "integration-test-session-123";
 const testVideoId: mongoose.Types.ObjectId = new mongoose.Types.ObjectId();
 let server: http.Server;
 let testPort: number;
-let api: request.SuperTest<request.Test>;
+let api: ReturnType<typeof request>;
 
 describe("/api/interactions Integration Tests", () => {
   beforeAll(async () => {
@@ -77,10 +77,10 @@ describe("/api/interactions Integration Tests", () => {
   });
 
   describe("POST /api/interactions", () => {
-    it("should record a new interaction (like) successfully", async () => {
+    it("should record a new interaction (underhyped) successfully", async () => {
       const payload = {
         videoId: testVideoId?.toString(),
-        interactionType: "like",
+        interactionType: "underhyped",
       };
 
       const res = await api
@@ -92,33 +92,33 @@ describe("/api/interactions Integration Tests", () => {
       expect(res.body.data).toMatchObject({
         sessionId: mockSessionId,
         videoId: testVideoId?.toString(),
-        interactionType: "like",
+        interactionType: "underhyped",
       });
 
       // Verify in DB
       const interactionInDb = await UserInteraction.findById(res.body.data._id);
       expect(interactionInDb).not.toBeNull();
-      expect(interactionInDb?.interactionType).toBe("like");
+      expect(interactionInDb?.interactionType).toBe("underhyped");
     });
 
-    it("should update an existing interaction (like to dislike) successfully", async () => {
+    it("should update an existing interaction (underhyped to overhyped) successfully", async () => {
       // Verify test video exists
       const testVideo = await Video.findById(testVideoId);
       if (!testVideo) {
         throw new Error("Test video not found - test setup failed");
       }
 
-      // 1. Create initial 'like' interaction
+      // 1. Create initial 'underhyped' interaction
       await UserInteraction.create({
         videoId: testVideoId,
         sessionId: mockSessionId,
-        interactionType: "like",
+        interactionType: "underhyped",
       });
 
-      // 2. Send request to update to 'dislike'
+      // 2. Send request to update to 'overhyped'
       const payload = {
         videoId: testVideoId?.toString(),
-        interactionType: "dislike",
+        interactionType: "overhyped",
       };
 
       const res = await api
@@ -130,7 +130,7 @@ describe("/api/interactions Integration Tests", () => {
       expect(res.body.data).toMatchObject({
         sessionId: mockSessionId,
         videoId: testVideoId?.toString(),
-        interactionType: "dislike",
+        interactionType: "overhyped",
       });
 
       // Verify in DB
@@ -139,13 +139,13 @@ describe("/api/interactions Integration Tests", () => {
         videoId: testVideoId,
       });
       expect(interactionsInDb).toHaveLength(1);
-      expect(interactionsInDb[0].interactionType).toBe("dislike");
+      expect(interactionsInDb[0].interactionType).toBe("overhyped");
     });
 
     it("should return 400 if session ID is missing", async () => {
       const payload = {
         videoId: testVideoId?.toString(),
-        interactionType: "like",
+        interactionType: "underhyped",
       };
 
       const res = await api.post("/api/interactions").send(payload).expect(400);
@@ -156,7 +156,7 @@ describe("/api/interactions Integration Tests", () => {
     it("should return 400 if videoId is invalid", async () => {
       const payload = {
         videoId: "invalid-id",
-        interactionType: "like",
+        interactionType: "underhyped",
       };
 
       const res = await api
@@ -172,7 +172,7 @@ describe("/api/interactions Integration Tests", () => {
       const nonExistentVideoId = new mongoose.Types.ObjectId();
       const payload = {
         videoId: nonExistentVideoId.toString(),
-        interactionType: "like",
+        interactionType: "underhyped",
       };
 
       const res = await api
@@ -192,17 +192,17 @@ describe("/api/interactions Integration Tests", () => {
         {
           videoId: testVideoId,
           sessionId: mockSessionId,
-          interactionType: "like",
+          interactionType: "underhyped",
         },
         {
           videoId: new mongoose.Types.ObjectId(),
           sessionId: mockSessionId,
-          interactionType: "dislike",
+          interactionType: "overhyped",
         }, // Different video
         {
           videoId: testVideoId,
           sessionId: "other-session",
-          interactionType: "like",
+          interactionType: "underhyped",
         }, // Different session
       ]);
 
@@ -235,22 +235,22 @@ describe("/api/interactions Integration Tests", () => {
         {
           videoId: testVideoId,
           sessionId: mockSessionId,
-          interactionType: "like",
+          interactionType: "underhyped",
         },
         {
           videoId: new mongoose.Types.ObjectId(),
           sessionId: mockSessionId,
-          interactionType: "like",
+          interactionType: "underhyped",
         },
         {
           videoId: new mongoose.Types.ObjectId(),
           sessionId: "other-session-1",
-          interactionType: "like",
+          interactionType: "underhyped",
         },
         {
           videoId: new mongoose.Types.ObjectId(),
           sessionId: "other-session-2",
-          interactionType: "dislike",
+          interactionType: "overhyped",
         },
       ]);
 
@@ -261,12 +261,12 @@ describe("/api/interactions Integration Tests", () => {
       expect(res.body.data).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
-            type: "like",
+            type: "underhyped",
             count: expect.any(Number),
             uniqueUsers: expect.any(Number),
           }),
           expect.objectContaining({
-            type: "dislike",
+            type: "overhyped",
             count: expect.any(Number),
             uniqueUsers: expect.any(Number),
           }),
@@ -279,7 +279,7 @@ describe("/api/interactions Integration Tests", () => {
   describe("POST /api/interactions - Rate Limiting", () => {
     const rateLimitPayload = {
       videoId: testVideoId?.toString(),
-      interactionType: "like" as "like" | "dislike",
+      interactionType: "underhyped" as "underhyped" | "overhyped",
     };
     const limit = 100; // Match the limit set in interactions.routes.ts
     // Use unique session IDs for rate limit tests to prevent interference
@@ -300,7 +300,7 @@ describe("/api/interactions Integration Tests", () => {
           .set("x-session-id", allowSessionId) // Use unique session ID
           .send({
             ...rateLimitPayload,
-            interactionType: i % 2 === 0 ? "like" : "dislike",
+            interactionType: i % 2 === 0 ? "underhyped" : "overhyped",
           })
           .expect(200);
         // Check rate limit headers (use lowercase legacy names)
@@ -322,7 +322,7 @@ describe("/api/interactions Integration Tests", () => {
           .set("x-session-id", blockSessionId) // Use unique session ID
           .send({
             ...rateLimitPayload,
-            interactionType: i % 2 === 0 ? "like" : "dislike",
+            interactionType: i % 2 === 0 ? "underhyped" : "overhyped",
           })
           .expect(200); // Expect 200 for allowed requests
       }

@@ -100,28 +100,28 @@ describe("VideoCard Component", () => {
     });
   });
 
-  it("should emit like event when like button clicked", async () => {
+  it("should emit underhyped event when underhyped button clicked", async () => {
     const wrapper = mount(VideoCard, {
       props: {
         video: mockVideo,
       },
     });
 
-    const likeButton = wrapper.findAll("button")[0]; // First UiButton is like
-    await likeButton.trigger("click");
-    expect(wrapper.emitted("like")).toBeTruthy();
+    const underhypedButton = wrapper.findAll("button")[0]; // First UiButton is underhyped
+    await underhypedButton.trigger("click");
+    expect(wrapper.emitted("underhyped")).toBeTruthy();
   });
 
-  it("should emit dislike event when dislike button clicked", async () => {
+  it("should emit overhyped event when overhyped button clicked", async () => {
     const wrapper = mount(VideoCard, {
       props: {
         video: mockVideo,
       },
     });
 
-    const dislikeButton = wrapper.findAll("button")[1]; // Second UiButton is dislike
-    await dislikeButton.trigger("click");
-    expect(wrapper.emitted("dislike")).toBeTruthy();
+    const overhypedButton = wrapper.findAll("button")[1]; // Second UiButton is overhyped
+    await overhypedButton.trigger("click");
+    expect(wrapper.emitted("overhyped")).toBeTruthy();
   });
 
   it("should show published date", () => {
@@ -156,10 +156,10 @@ describe("VideoCard Component", () => {
       },
     });
 
-    const likeButton = wrapper.findAll("button")[0];
-    await likeButton.trigger("click");
+    const underhypedButton = wrapper.findAll("button")[0];
+    await underhypedButton.trigger("click");
 
     // Should not emit when loading
-    expect(wrapper.emitted("like")).toBeFalsy();
+    expect(wrapper.emitted("underhyped")).toBeFalsy();
   });
 });

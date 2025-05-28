@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import mongoose from "mongoose";
+import type mongoose from "mongoose";
 import UserInteraction from "../../../models/UserInteraction.js";
 import Video from "../../../models/Video.js";
 
@@ -36,7 +36,7 @@ describe("UserInteraction Model Unit Tests", () => {
       const interactionData = {
         videoId: testVideoId,
         sessionId: "test-session-123",
-        interactionType: "like",
+        interactionType: "underhyped",
       };
 
       const interaction = new UserInteraction(interactionData);
@@ -76,7 +76,7 @@ describe("UserInteraction Model Unit Tests", () => {
     });
 
     it("should accept valid interactionType enum values", async () => {
-      const interactionTypes = ["like", "dislike"];
+      const interactionTypes = ["underhyped", "overhyped"];
 
       for (const interactionType of interactionTypes) {
         const interactionData = {
@@ -96,7 +96,7 @@ describe("UserInteraction Model Unit Tests", () => {
       const invalidInteractionData = {
         videoId: "invalid-object-id",
         sessionId: "test-session-123",
-        interactionType: "like",
+        interactionType: "underhyped",
       };
 
       const interaction = new UserInteraction(invalidInteractionData);
@@ -108,13 +108,13 @@ describe("UserInteraction Model Unit Tests", () => {
       const interactionData1 = {
         videoId: testVideoId,
         sessionId: "duplicate-session",
-        interactionType: "like",
+        interactionType: "underhyped",
       };
 
       const interactionData2 = {
         videoId: testVideoId,
         sessionId: "duplicate-session", // Same videoId and sessionId
-        interactionType: "dislike", // Different interaction type
+        interactionType: "overhyped", // Different interaction type
       };
 
       const interaction1 = new UserInteraction(interactionData1);
@@ -140,13 +140,13 @@ describe("UserInteraction Model Unit Tests", () => {
       const interactionData1 = {
         videoId: testVideoId,
         sessionId: "same-session",
-        interactionType: "like",
+        interactionType: "underhyped",
       };
 
       const interactionData2 = {
         videoId: savedVideo2._id, // Different video
         sessionId: "same-session", // Same session
-        interactionType: "dislike",
+        interactionType: "overhyped",
       };
 
       const interaction1 = new UserInteraction(interactionData1);
@@ -166,7 +166,7 @@ describe("UserInteraction Model Unit Tests", () => {
       const interactionData = {
         videoId: testVideoId,
         sessionId: "timestamp-test-session",
-        interactionType: "like",
+        interactionType: "underhyped",
       };
 
       const interaction = new UserInteraction(interactionData);
@@ -176,7 +176,7 @@ describe("UserInteraction Model Unit Tests", () => {
 
       // Wait a bit and update
       await new Promise((resolve) => setTimeout(resolve, 10));
-      savedInteraction.interactionType = "dislike";
+      savedInteraction.interactionType = "overhyped";
       const updatedInteraction = await savedInteraction.save();
 
       expect(updatedInteraction.updatedAt!.getTime()).toBeGreaterThan(
@@ -188,7 +188,7 @@ describe("UserInteraction Model Unit Tests", () => {
       const interactionData = {
         videoId: testVideoId,
         sessionId: "json-test-session",
-        interactionType: "like",
+        interactionType: "underhyped",
       };
 
       const interaction = new UserInteraction(interactionData);
@@ -224,22 +224,22 @@ describe("UserInteraction Model Unit Tests", () => {
         {
           videoId: testVideoId,
           sessionId: "session-1",
-          interactionType: "like",
+          interactionType: "underhyped",
         },
         {
           videoId: testVideoId,
           sessionId: "session-2",
-          interactionType: "dislike",
+          interactionType: "overhyped",
         },
         {
           videoId: savedVideo2._id,
           sessionId: "session-1",
-          interactionType: "like",
+          interactionType: "underhyped",
         },
         {
           videoId: savedVideo2._id,
           sessionId: "session-3",
-          interactionType: "dislike",
+          interactionType: "overhyped",
         },
       ];
 
@@ -278,18 +278,18 @@ describe("UserInteraction Model Unit Tests", () => {
     });
 
     it("should find interactions by interactionType", async () => {
-      const likeInteractions = await UserInteraction.find({
-        interactionType: "like",
+      const underhypedInteractions = await UserInteraction.find({
+        interactionType: "underhyped",
       });
-      const dislikeInteractions = await UserInteraction.find({
-        interactionType: "dislike",
+      const overhypedInteractions = await UserInteraction.find({
+        interactionType: "overhyped",
       });
 
-      expect(likeInteractions).toHaveLength(2);
-      expect(dislikeInteractions).toHaveLength(2);
+      expect(underhypedInteractions).toHaveLength(2);
+      expect(overhypedInteractions).toHaveLength(2);
       expect(
-        likeInteractions.every(
-          (interaction) => interaction.interactionType === "like"
+        underhypedInteractions.every(
+          (interaction) => interaction.interactionType === "underhyped"
         )
       ).toBe(true);
     });
@@ -315,13 +315,13 @@ describe("UserInteraction Model Unit Tests", () => {
 
       expect(stats).toHaveLength(2);
 
-      const likeStats = stats.find((stat) => stat.type === "like");
-      const dislikeStats = stats.find((stat) => stat.type === "dislike");
+      const underhypedStats = stats.find((stat) => stat.type === "underhyped");
+      const overhypedStats = stats.find((stat) => stat.type === "overhyped");
 
-      expect(likeStats?.count).toBe(2);
-      expect(likeStats?.uniqueUsers).toBe(1); // session-1 appears twice
-      expect(dislikeStats?.count).toBe(2);
-      expect(dislikeStats?.uniqueUsers).toBe(2); // session-2 and session-3
+      expect(underhypedStats?.count).toBe(2);
+      expect(underhypedStats?.uniqueUsers).toBe(1); // session-1 appears twice
+      expect(overhypedStats?.count).toBe(2);
+      expect(overhypedStats?.uniqueUsers).toBe(2); // session-2 and session-3
     });
 
     it("should sort interactions by creation date", async () => {
