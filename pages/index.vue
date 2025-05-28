@@ -174,9 +174,13 @@ import { storeToRefs } from "pinia";
 import { useVideoStore } from "~/stores/videos";
 import SettingsToggle from "~/components/ui/SettingsToggle.vue";
 import type { Video } from "~/types";
+import { useSettingsStore } from "~/stores/settings";
 
 // Use the video store
 const videoStore = useVideoStore();
+
+// Use the settings store
+const settingsStore = useSettingsStore();
 
 // Get reactive refs from the store
 const { videos, isLoading, hasMore, canGoBack, currentVideoIndex } =
@@ -303,6 +307,23 @@ const handleSwipeStateChange = (state: {
   dragX: number;
   dragY: number;
 }) => {
+  // Get current mode from settings store
+  const isPredictionMode = settingsStore.isPredictionMode;
+
+  // If in navigation mode, don't show OH!/UH! indicators
+  if (
+    !isPredictionMode &&
+    (state.swipeDirection === "left" || state.swipeDirection === "right")
+  ) {
+    // For navigation mode, either don't update swipeState or set swipeDirection to null
+    swipeState.value = {
+      ...state,
+      swipeDirection: null, // Don't show directional indicators in navigation mode
+      isFadingOut: state.isDragging ? false : swipeState.value.isFadingOut,
+    };
+    return;
+  }
+
   // If starting a new drag, reset fade-out state
   if (state.isDragging && !swipeState.value.isDragging) {
     swipeState.value.isFadingOut = false;
