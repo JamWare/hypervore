@@ -13,6 +13,7 @@
     "dev:api": "nodemon --watch 'api-server/**/*.ts' --exec 'tsx api-server/index.ts'",
     "dev:full": "npm run dev:api & npm run dev",
     "test:youtube": "ts-node api-server/scripts/test-youtube-api.js",
+    "test:reddit": "npm run build:api && node api-server/scripts/test-reddit-api.js",
     "test:api": "vitest run --config api-server/vitest.config.ts",
     "test:api:watch": "vitest --config api-server/vitest.config.ts",
     "test:api:coverage": "vitest run --coverage --config api-server/vitest.config.ts",

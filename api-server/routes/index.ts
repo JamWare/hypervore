@@ -6,6 +6,7 @@ import youtubeRoutes from './youtube.routes.js';
 import cronRoutes from './cron.routes.js';
 import videosRoutes from './videos.routes.js';
 import interactionsRoutes from './interactions.routes.js';
+import redditRoutes from './reddit.routes.js';
 
 const router: Router = express.Router();
 
@@ -28,5 +29,8 @@ router.use('/videos', videosRoutes);
 
 // Apply Interactions routes
 router.use('/interactions', interactionsRoutes);
+
+// Apply Reddit routes
+router.use('/reddit', redditRoutes);
 
 export default router; 

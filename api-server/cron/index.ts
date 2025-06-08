@@ -8,6 +8,7 @@ import {
 } from "./youtube-fetcher.js";
 import type { FormattedVideo } from "./youtube-fetcher.js";
 import { videoRepository } from "../repositories/VideoRepository.js";
+import { scheduleRedditFetcher } from "./reddit-fetcher.js";
 
 // Define a type for the cronJobs object
 interface CronJobRegistry {
@@ -119,6 +120,7 @@ export const stopAllJobs = (): void => {
 export const initializeCronJobs = (): void => {
   //scheduleDailyVideoFetch(); // Runs at 9 AM UTC every day
   scheduleHourlyTrendingFetch(4); // Runs every 4 hours UTC
+  scheduleRedditFetcher(); // Runs every 6 hours for Reddit content
   console.log("[Cron] All jobs initialized");
 };
 
