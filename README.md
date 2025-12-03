@@ -1,4 +1,4 @@
-# HyperVore - AI-Powered Viral Prediction Platform
+# HyperVore - AI-Powered Viral Prediction Platform - Project Paused - Not Working yet
 
 **Predict the viral potential of AI-generated content and compete globally!**
 
@@ -7,6 +7,7 @@ HyperVore is revolutionizing content consumption by combining AI-generated video
 ## 🤖 What Makes HyperVore Unique?
 
 ### AI-Generated Original Content
+
 - **Reddit → Video**: Transform trending Reddit posts into engaging explainer videos
 - **News → Animation**: Convert breaking news into digestible animated content
 - **100% Original**: All content is AI-generated, ensuring legal safety and uniqueness
@@ -34,13 +35,16 @@ Instead of consuming existing content, HyperVore users become **viral prediction
 ## 🚀 Revolutionary Features
 
 ### 🎴 SECRET: Card Battle System
-*Unlocked after 50+ HyperLikes with 70% accuracy*
+
+_Unlocked after 50+ HyperLikes with 70% accuracy_
+
 - Choose 3-second clips from AI videos for your cards
 - Battle other predictors with power-equalized matches
 - Build your Hype Book collection of favorite moments
 - Weekly tournaments with real prizes
 
 ### 💎 Premium Features ($1/month)
+
 - **No Ads**: Skip the 3-second "oops" ads
 - **Curate Hype Book**: Control your weekly card selection
 - **Enhanced Customization**: Premium card designs
@@ -48,6 +52,7 @@ Instead of consuming existing content, HyperVore users become **viral prediction
 - **Creator Mode**: Suggest Reddit posts for AI transformation
 
 ### 📱 Mobile-First Experience
+
 - **Intuitive Swipe Gestures**: Natural mobile interaction
 - **Haptic Feedback**: Feel every prediction
 - **Offline Predictions**: Play anywhere, sync later
@@ -65,6 +70,7 @@ Instead of consuming existing content, HyperVore users become **viral prediction
 ## 🏗️ Technical Architecture
 
 ### Core Stack
+
 - **Frontend**: Nuxt 3 (Vue.js) with TypeScript and Tailwind CSS
 - **Backend**: Express.js with MongoDB for data storage
 - **AI Pipeline**: LLM for script generation, RunwayML/Pika for video creation
@@ -72,12 +78,14 @@ Instead of consuming existing content, HyperVore users become **viral prediction
 - **Caching**: Redis for API rate limiting and performance
 
 ### Content Pipeline
+
 ```
-Reddit Post → LLM Enhancement → Script Generation → 
+Reddit Post → LLM Enhancement → Script Generation →
 AI Video Creation → User Predictions → Performance Tracking
 ```
 
 ### AI Integration (Phased Approach)
+
 1. **Phase 1**: Text-only cards with AI summaries ($50/month)
 2. **Phase 2**: AI thumbnails added ($150/month)
 3. **Phase 3**: 30-second audio narration ($300/month)
@@ -86,6 +94,7 @@ AI Video Creation → User Predictions → Performance Tracking
 ## 🚀 Getting Started
 
 ### Prerequisites
+
 - Node.js 18+
 - Docker (for MongoDB)
 - Reddit API credentials
@@ -111,6 +120,7 @@ npm run dev:api    # Backend only (port 3001)
 ### Environment Setup
 
 Create `.env` file:
+
 ```env
 # Required for Phase 1
 REDDIT_CLIENT_ID=your_reddit_client_id
@@ -145,45 +155,35 @@ npm run typecheck
 ## 📈 Roadmap
 
 ### Phase 1: Reddit Integration (Current)
+
 - [ ] Reddit API authentication
 - [ ] Content fetching and filtering
 - [ ] AI text summarization
 - [ ] Basic prediction mechanics
 
 ### Phase 2: Enhanced UI/UX
+
 - [ ] AI-generated thumbnails
 - [ ] Improved swipe animations
 - [ ] Social sharing features
 - [ ] User profiles and stats
 
 ### Phase 3: Audio Integration
+
 - [ ] 30-second audio summaries
 - [ ] Voice selection options
 - [ ] Background music system
 
 ### Phase 4: Full Video Generation
+
 - [ ] AI video creation pipeline
 - [ ] Multiple visual styles
 - [ ] User voting for video creation
 - [ ] Revenue-driven scaling
 
 ### Phase 5: Advanced Features
+
 - [ ] Card battle system launch
 - [ ] Tournament infrastructure
 - [ ] Creator partnerships
 - [ ] B2B analytics dashboard
-
-## 🤝 Contributing
-
-We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🔗 Links
-
-- [Documentation](https://docs.hypervore.ai)
-- [API Reference](https://api.hypervore.ai/docs)
-- [Community Discord](https://discord.gg/hypervore)
-- [Reddit Pivot Plan](./reddit-pivot-plan.md)
