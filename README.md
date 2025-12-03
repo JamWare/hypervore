@@ -41,7 +41,7 @@ _Unlocked after 50+ HyperLikes with 70% accuracy_
 - Choose 3-second clips from AI videos for your cards
 - Battle other predictors with power-equalized matches
 - Build your Hype Book collection of favorite moments
-- Weekly tournaments with real prizes
+- Weekly tournaments with prizes
 
 ### 💎 Premium Features ($1/month)
 
